@@ -354,10 +354,12 @@
     </div>
     <div class="imgbtns">
       <button class="tool" id="edAddImage">🖼 Pridať obrázok</button>
+      <button class="tool" id="edPasteImage" hidden>📋 Vložiť obrázok</button>
       <button class="del" id="edRemoveImage" hidden>Odstrániť obrázok</button>
     </div>
-    <div class="imghint">Obrázok sa pred uložením zmenší a zašifruje
-      tvojím heslom ako zvyšok poznámky.</div>
+    <div class="imghint">Obrázok môžeš aj prilepiť – skopíruj ho v inej apke
+      a tu ho vlož dlhým podržaním v texte. Pred uložením sa zmenší
+      a zašifruje tvojím heslom ako zvyšok poznámky.</div>
     <input type="file" id="edImageInput" accept="image/*" hidden>
 
     <div class="lbl">Farba poznámky</div>
@@ -439,7 +441,8 @@ const els = {
   edColors: $("edColors"), edCats: $("edCats"),
   edPin: $("edPin"), edArchive: $("edArchive"), edDelete: $("edDelete"),
   edImageWrap: $("edImageWrap"), edImagePreview: $("edImagePreview"),
-  edAddImage: $("edAddImage"), edRemoveImage: $("edRemoveImage"),
+  edAddImage: $("edAddImage"), edPasteImage: $("edPasteImage"),
+  edRemoveImage: $("edRemoveImage"),
   edImageInput: $("edImageInput"),
   imageViewer: $("imageViewer"), imageViewerImg: $("imageViewerImg")
 };
@@ -949,13 +952,18 @@ function closeEditor() {
 els.edAddImage.onclick = () => els.edImageInput.click();
 els.edRemoveImage.onclick = () => { edImage = null; renderEditorImage(); };
 els.edImagePreview.onclick = () => { if (validImage(edImage)) openImageViewer(edImage); };
-els.edImageInput.addEventListener("change", async () => {
-  const file = els.edImageInput.files && els.edImageInput.files[0];
-  els.edImageInput.value = ""; // aby šiel vybrať aj ten istý súbor znova
-  if (!file) return;
-  const btn = els.edAddImage;
-  btn.disabled = true;
-  btn.textContent = "Spracúvam obrázok…";
+
+// Jeden spoločný postup pre obrázok z galérie, prilepený zo schránky
+// aj vložený tlačidlom: zmenšenie, kontrola veľkosti, náhľad.
+// Existujúci obrázok sa nahradí (ako pri Zmeniť obrázok).
+let imageBusy = false;
+async function attachImageFile(file) {
+  if (!file || imageBusy) return;
+  imageBusy = true;
+  els.edAddImage.disabled = true;
+  els.edPasteImage.disabled = true;
+  const prevLabel = els.edAddImage.textContent;
+  els.edAddImage.textContent = "Spracúvam obrázok…";
   try {
     edImage = await processImageFile(file);
     renderEditorImage();
@@ -966,10 +974,75 @@ els.edImageInput.addEventListener("change", async () => {
       ? "Tento obrázok je aj po zmenšení príliš veľký. Skús prosím iný."
       : "Obrázok sa nepodarilo pridať. Skús prosím iný.");
   } finally {
-    btn.disabled = false;
+    imageBusy = false;
+    els.edAddImage.disabled = false;
+    els.edPasteImage.disabled = false;
+    els.edAddImage.textContent = prevLabel;
     renderEditorImage();
   }
+}
+
+els.edImageInput.addEventListener("change", () => {
+  const file = els.edImageInput.files && els.edImageInput.files[0];
+  els.edImageInput.value = ""; // aby šiel vybrať aj ten istý súbor znova
+  attachImageFile(file);
 });
+
+// Prilepenie obrázka skopírovaného v inej apke (napr. zo starej apky
+// na poznámky): dlhé podržanie v texte -> Vložiť. Ak schránka nesie
+// obrázok, pripojíme ho; obyčajný text sa vkladá normálne ďalej.
+function imageFileFromClipboardData(cd) {
+  if (!cd) return null;
+  for (const f of cd.files || []) {
+    if (f && f.type && f.type.startsWith("image/")) return f;
+  }
+  for (const item of cd.items || []) {
+    if (item.kind === "file" &&
+        (!item.type || item.type.startsWith("image/"))) {
+      const f = item.getAsFile && item.getAsFile();
+      if (f && (!f.type || f.type.startsWith("image/"))) {
+        // Niektoré telefóny typ neuvedú – processImageFile ho potrebuje.
+        return f.type ? f
+          : new File([f], "prilepeny-obrazok.png", { type: "image/png" });
+      }
+    }
+  }
+  return null;
+}
+els.overlay.addEventListener("paste", (e) => {
+  if (els.overlay.hidden) return;
+  const file = imageFileFromClipboardData(e.clipboardData);
+  if (!file) return; // text – necháme prehliadač vložiť ho ako zvyčajne
+  e.preventDefault();
+  attachImageFile(file);
+});
+
+// Druhá cesta: tlačidlo prečíta schránku priamo. Ukáže sa len tam,
+// kde to prehliadač podporuje (Chrome áno, staršie Safari nie) –
+// prilepenie dlhým podržaním funguje aj bez neho.
+if (navigator.clipboard && typeof navigator.clipboard.read === "function") {
+  els.edPasteImage.hidden = false;
+}
+els.edPasteImage.onclick = async () => {
+  if (imageBusy) return;
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const type = (item.types || []).find((t) => t.startsWith("image/"));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      const ext = type.split("/")[1] || "png";
+      attachImageFile(new File([blob], "prilepeny-obrazok." + ext, { type }));
+      return;
+    }
+    toast("V schránke nie je obrázok. Skopíruj ho najprv v inej apke, " +
+          "alebo použi Pridať obrázok.");
+  } catch (e) {
+    console.error(e);
+    toast("Schránku sa nepodarilo prečítať. Skús obrázok prilepiť " +
+          "dlhým podržaním v texte, alebo použi Pridať obrázok.");
+  }
+};
 
 $("edSave").onclick = async () => {
   const title = els.edTitle.value.trim();
