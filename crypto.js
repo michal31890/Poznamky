@@ -2,10 +2,9 @@
 //  Šifrovanie poznámok (end-to-end) – WebCrypto
 // ============================================================
 //  Poznámky sa šifrujú priamo v telefóne Michalovým vlastným
-//  šifrovacím heslom (iným, než je heslo do Google účtu).
-//  Do Firebase odchádza len nečitateľný šifrovaný text (ciphertext),
-//  takže Google ani nikto, kto by sa do Firebase vlámal, si poznámky
-//  bez hesla neprečíta.
+//  šifrovacím heslom a zostávajú len v telefóne (IndexedDB).
+//  Aj záloha do súboru obsahuje len nečitateľný šifrovaný text
+//  (ciphertext) – bez hesla si poznámky nikto neprečíta.
 //
 //  - Kľúč sa odvodzuje z hesla cez PBKDF2 (SHA-256, 310 000 iterácií,
 //    náhodná soľ pre každého používateľa).
@@ -123,8 +122,8 @@ export async function unlockWithPassword(password, meta, aad = "") {
 
 // ---------- Poznámky ----------
 // Šifruje sa celý obsah poznámky (nadpis, text, kategória, farba,
-// pripnutie, archív aj časy) ako JSON. Vo Firestore zostane len
-// ciphertext, iv, verzia a čas úpravy na zoradenie.
+// pripnutie, archív, obrázok aj časy) ako JSON. V úložisku zostane
+// len ciphertext, iv, verzia a čas úpravy.
 export async function encryptNote(key, payload, aad = "") {
   const { iv, ciphertext } = await encryptText(key, JSON.stringify(payload), aad);
   return { ciphertext, iv, version: CRYPTO_VERSION };

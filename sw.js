@@ -1,13 +1,14 @@
 // Service worker – offline obal apky (app shell).
-// DÔLEŽITÉ: Firebase API a prihlasovanie (googleapis.com, firebaseapp.com
-// a pod.) sa NIKDY neukladajú do cache – tie idú vždy priamo na sieť.
-// Do cache idú len vlastné súbory apky a statické Firebase SDK z gstatic.
-const CACHE = "poznamky-v6";
+// Poznámky sú len v telefóne (IndexedDB) – service worker ich nikdy
+// nevidí ani neukladá. Do cache idú len vlastné súbory apky; Firebase
+// SDK z gstatic sa sťahuje len pri jednorazovom prenose z Googlu a
+// Firebase API / Google prihlásenie idú vždy priamo na sieť.
+const CACHE = "poznamky-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./crypto.js",
-  "./firebase-config.js",
+  "./vault.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
