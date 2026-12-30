@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Bezpečnostné pravidlá pre apku Poznámky.
+// Tieto pravidlá vlož vo Firebase konzole: Firestore Database -> Rules -> Publish.
+// Znamenajú: každý prihlásený používateľ vidí a mení LEN svoje vlastné
+// dáta (users/{jeho-uid}/...). Nikto iný – ani neprihlásený človek,
+// ani iný Google účet – sa k nim nedostane. Všetko ostatné je zakázané.
+//
+// Poznámky sú navyše šifrované Michalovým vlastným heslom ešte v telefóne,
+// takže vo Firestore je uložený len nečitateľný šifrovaný text. Pravidlá
+// nižšie preto navyše strážia tvar dokumentov: poznámka smie obsahovať
+// len ciphertext, iv, verziu a čas úpravy – žiadny čitateľný text.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Šifrované poznámky patria konkrétnemu používateľovi podľa uid.
+    match /users/{userId}/notes/{noteId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(
+             ['ciphertext', 'iv', 'version', 'updatedAt'])
+        && request.resource.data.ciphertext is string
+        && request.resource.data.ciphertext.size() < 900000
+        && request.resource.data.iv is string
+        && request.resource.data.iv.size() < 100
+        && request.resource.data.version is int
+        && request.resource.data.version == 1
+        && request.resource.data.updatedAt is int;
+    }
+
+    // Šifrovacie metadáta (soľ, počet iterácií, overovač hesla).
+    // Neobsahujú heslo ani kľúč, ale aj tak k nim má prístup len vlastník.
+    match /users/{userId}/meta/{docId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && docId == 'crypto'
+        && request.resource.data.keys().hasOnly(
+             ['salt', 'iterations', 'version', 'verifier'])
+        && request.resource.data.salt is string
+        && request.resource.data.salt.size() < 200
+        && request.resource.data.iterations is int
+        && request.resource.data.iterations >= 100000
+        && request.resource.data.iterations <= 2000000
+        && request.resource.data.version is int
+        && request.resource.data.version == 1
+        && request.resource.data.verifier is map
+        && request.resource.data.verifier.keys().hasOnly(['iv', 'ciphertext'])
+        && request.resource.data.verifier.iv is string
+        && request.resource.data.verifier.ciphertext is string;
+    }
+
+    // Dokument používateľa samotný (apka ho zatiaľ nepoužíva, ale nech je
+    // pravidlo úplné) – tiež len vlastník.
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Čokoľvek iné v databáze je zakázané pre všetkých.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

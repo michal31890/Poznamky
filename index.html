@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poznámky</title>
+<meta name="description" content="Moje poznámky – tmavé, farebné, šifrované vlastným heslom, synchronizované cez Google účet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poznámky">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --panel2:#1a232e; --line:#26313d;
+    --text:#eef2f6; --muted:#94a3b3; --accent:#f97316; --accent-text:#16100a;
+    --danger:#f87171; --ok:#34d399; --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  body{min-height:100dvh; padding-bottom:110px}
+  button{font:inherit; cursor:pointer}
+  [hidden]{display:none !important}
+
+  header{position:sticky; top:0; z-index:20; background:rgba(11,15,20,.92);
+    backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;}
+  .hrow{display:flex; align-items:center; gap:10px; max-width:900px; margin:0 auto}
+  h1{font-size:22px; margin:0; flex:1; letter-spacing:.2px}
+  h1 .dot{color:var(--accent)}
+  .sync{font-size:12px; color:var(--muted); white-space:nowrap}
+  .sync.ok{color:var(--ok)}
+  .iconbtn{background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:999px; padding:8px 14px; font-weight:600; font-size:14px}
+  .iconbtn:active{transform:scale(.97)}
+  .avatar{width:34px; height:34px; border-radius:50%; border:2px solid var(--line)}
+
+  main{max-width:900px; margin:0 auto; padding:14px 16px 0}
+  .banner{background:#2a1e0e; border:1px solid #7c4a12; color:#fcd9a8;
+    border-radius:var(--radius); padding:12px 14px; font-size:14px; margin-bottom:14px;
+    display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .banner b{color:#fff}
+  .banner button{margin-left:auto; background:var(--accent); color:var(--accent-text);
+    border:0; border-radius:999px; padding:8px 14px; font-weight:700}
+
+  .search{width:100%; background:var(--panel); border:1px solid var(--line);
+    border-radius:999px; color:var(--text); padding:13px 18px; font-size:16px; outline:none}
+  .search:focus{border-color:var(--accent)}
+  .search::placeholder{color:var(--muted)}
+
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:14px 2px 4px; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto; background:var(--panel); color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:8px 16px;
+    font-weight:600; font-size:14px}
+  .chip.active{background:var(--accent); border-color:var(--accent); color:var(--accent-text)}
+  .chip .n{opacity:.75; font-weight:500}
+
+  .tabs{display:flex; gap:8px; margin:12px 0 4px}
+  .tab{flex:1; background:transparent; color:var(--muted); border:1px solid var(--line);
+    border-radius:12px; padding:10px; font-weight:700}
+  .tab.active{background:var(--panel2); color:var(--text); border-color:#3a4756}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr));
+    gap:12px; margin-top:14px}
+  @media (max-width:380px){ .grid{grid-template-columns:1fr 1fr} }
+  .card{border:1px solid rgba(255,255,255,.14); border-radius:var(--radius);
+    padding:14px; min-height:110px; display:flex; flex-direction:column; gap:8px;
+    cursor:pointer; position:relative; overflow:hidden}
+  .card:active{transform:scale(.985)}
+  .card h3{margin:0; font-size:16px; line-height:1.3; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .card p{margin:0; font-size:14px; line-height:1.45; color:#d7dee7; white-space:pre-wrap;
+    overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:6;
+    -webkit-box-orient:vertical; overflow:hidden; flex:1}
+  .meta{display:flex; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.65)}
+  .meta .cat{background:rgba(0,0,0,.35); padding:2px 8px; border-radius:999px; font-weight:700}
+  .meta .sp{flex:1}
+  .qbtn{background:rgba(0,0,0,.35); border:0; color:#fff; width:32px; height:32px;
+    border-radius:50%; font-size:15px; display:grid; place-items:center; padding:0}
+  .qbtn.on{background:var(--accent); color:var(--accent-text)}
+  .pinmark{position:absolute; top:10px; right:12px; font-size:14px}
+
+  .empty{text-align:center; color:var(--muted); padding:56px 20px; font-size:16px; line-height:1.6}
+  .empty .big{font-size:44px; display:block; margin-bottom:10px}
+
+  .fab{position:fixed; right:20px; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:30;
+    background:var(--accent); color:var(--accent-text); border:0; border-radius:999px;
+    padding:16px 24px; font-size:17px; font-weight:800;
+    box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  .fab:active{transform:scale(.96)}
+
+  /* Prihlasovacia / nastavovacia obrazovka */
+  .gate{max-width:480px; margin:8dvh auto 0; padding:0 20px; text-align:center}
+  .gate img{width:96px; height:96px; border-radius:24px}
+  .gate h2{font-size:28px; margin:18px 0 8px}
+  .gate p{color:var(--muted); line-height:1.6; margin:0 0 14px}
+  .gate .cardbox{background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:20px; text-align:left; margin:18px 0}
+  .gate .cardbox li{margin:8px 0; line-height:1.5; color:#d7dee7}
+  .gbtn{display:flex; align-items:center; justify-content:center; gap:12px; width:100%;
+    background:#fff; color:#1f2937; border:0; border-radius:999px; padding:15px;
+    font-size:16px; font-weight:700; margin-top:8px}
+  .gbtn:disabled{opacity:.6}
+  .ghostbtn{width:100%; background:transparent; color:var(--muted);
+    border:1px solid var(--line); border-radius:999px; padding:14px;
+    font-size:15px; font-weight:600; margin-top:12px}
+  .err{color:var(--danger); font-size:14px; min-height:20px; margin-top:12px; line-height:1.5}
+  .gate input[type=password]{width:100%; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; color:var(--text); padding:15px; font-size:16px; outline:none;
+    margin-top:12px; font-family:inherit; text-align:left}
+  .gate input[type=password]:focus{border-color:var(--accent)}
+  .warnbox{background:#2a1e0e; border:1px solid #7c4a12; color:#fcd9a8;
+    border-radius:var(--radius); padding:14px 16px; font-size:14px; line-height:1.6;
+    text-align:left; margin:16px 0 4px}
+  .warnbox b{color:#fff}
+  .remember{display:flex; gap:10px; align-items:flex-start; text-align:left;
+    font-size:14px; line-height:1.5; color:#d7dee7; margin:16px 2px 0; cursor:pointer}
+  .remember input{width:20px; height:20px; margin-top:1px; flex:0 0 auto;
+    accent-color:var(--accent)}
+  .remember small{display:block; color:var(--muted); margin-top:2px}
+  .primarybtn{width:100%; background:var(--accent); color:var(--accent-text); border:0;
+    border-radius:999px; padding:15px; font-size:16px; font-weight:800; margin-top:16px}
+  .primarybtn:disabled{opacity:.6}
+
+  /* Editor */
+  .overlay{position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.65);
+    display:flex; align-items:flex-end; justify-content:center}
+  @media (min-width:640px){ .overlay{align-items:center} }
+  .sheet{background:var(--panel); width:100%; max-width:560px; max-height:92dvh; overflow:auto;
+    border-radius:24px 24px 0 0; padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+    border:1px solid var(--line)}
+  @media (min-width:640px){ .sheet{border-radius:24px} }
+  .sheet input[type=text], .sheet textarea{width:100%; background:var(--panel2);
+    border:1px solid var(--line); border-radius:14px; color:var(--text);
+    padding:14px; font-size:16px; outline:none; font-family:inherit}
+  .sheet input[type=text]{font-weight:700; margin-bottom:10px}
+  .sheet textarea{min-height:150px; resize:vertical; line-height:1.55}
+  .sheet input:focus, .sheet textarea:focus{border-color:var(--accent)}
+  .lbl{font-size:12px; font-weight:700; letter-spacing:.6px; text-transform:uppercase;
+    color:var(--muted); margin:18px 0 8px}
+  .swatches{display:flex; gap:10px; flex-wrap:wrap}
+  .sw{width:42px; height:42px; border-radius:50%; border:2px solid rgba(255,255,255,.25); padding:0}
+  .sw.sel{border-color:#fff; box-shadow:0 0 0 3px var(--accent)}
+  .catchips{display:flex; gap:8px; flex-wrap:wrap}
+  .catchip{background:var(--panel2); color:var(--muted); border:1px solid var(--line);
+    border-radius:999px; padding:9px 16px; font-weight:600}
+  .catchip.sel{background:var(--accent); color:var(--accent-text); border-color:var(--accent)}
+  .actions{display:flex; gap:10px; margin-top:22px; flex-wrap:wrap}
+  .actions .save{flex:1; background:var(--accent); color:var(--accent-text); border:0;
+    border-radius:999px; padding:15px; font-size:16px; font-weight:800; min-width:130px}
+  .actions .tool{background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:999px; padding:15px 18px; font-weight:700}
+  .actions .tool.on{background:#3a2c12; border-color:var(--accent); color:#fcd9a8}
+  .actions .del{background:transparent; color:var(--danger); border:1px solid #5b2b2b;
+    border-radius:999px; padding:15px 18px; font-weight:700}
+
+  .toast{position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(96px + env(safe-area-inset-bottom)); z-index:60; background:#1f2937;
+    color:#fff; border:1px solid #4b5563; border-radius:999px; padding:11px 20px;
+    font-weight:600; font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.5);
+    max-width:90vw; text-align:center}
+  #installBtn{position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(92px + env(safe-area-inset-bottom)); z-index:35; background:var(--accent);
+    color:var(--accent-text); border:0; border-radius:999px; padding:13px 22px;
+    font-weight:800; font-size:15px; box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  #iosHint{position:fixed; left:16px; right:16px;
+    bottom:calc(18px + env(safe-area-inset-bottom)); z-index:35; background:#1f2937;
+    color:#f9fafb; border:1px solid #4b5563; border-radius:16px; padding:12px 16px;
+    font-weight:600; font-size:14px; text-align:center}
+</style>
+</head>
+<body>
+
+<header id="appHeader" hidden>
+  <div class="hrow">
+    <h1>Poznámky<span class="dot">.</span></h1>
+    <span class="sync" id="syncState"></span>
+    <img class="avatar" id="userAvatar" alt="" hidden>
+    <button class="iconbtn" id="lockBtn" hidden title="Zamknúť poznámky heslom">🔒 Zamknúť</button>
+    <button class="iconbtn" id="signOutBtn" hidden>Odhlásiť</button>
+  </div>
+</header>
+
+<!-- Obrazovka: nastavenie / prihlásenie -->
+<section class="gate" id="gate">
+  <img src="icon.svg" alt="Ikona apky Poznámky">
+  <h2>Poznámky</h2>
+  <div id="gateLoading"><p>Načítavam…</p></div>
+
+  <div id="gateSetup" hidden>
+    <p>Apka je hotová, chýba už len napojiť ju na tvoj bezplatný Firebase
+       projekt, aby sa poznámky synchronizovali medzi telefónmi.</p>
+    <div class="cardbox">
+      <b>Čo treba urobiť (raz, asi 10 minút):</b>
+      <ol style="margin:10px 0 0; padding-left:20px">
+        <li>Vytvoriť bezplatný projekt na <b>console.firebase.google.com</b></li>
+        <li>Zapnúť prihlásenie cez Google a databázu Firestore</li>
+        <li>Poslať Morfeusovi konfiguráciu webovej apky (nie je to heslo)</li>
+      </ol>
+      <p style="margin:12px 0 0">Podrobný návod krok za krokom je v súbore
+         <b>README.md</b>. Morfeus ťa ním prevedie.</p>
+    </div>
+    <button class="ghostbtn" id="tryLocalSetupBtn">
+      Vyskúšať bez prihlásenia – len tento telefón, bez synchronizácie
+    </button>
+  </div>
+
+  <div id="gateSignIn" hidden>
+    <p>Prihlás sa cez Google a tvoje poznámky budú rovnaké na oboch
+       telefónoch. Poznámky sa šifrujú tvojím vlastným heslom ešte
+       v telefóne – Google uvidí len nečitateľný text.</p>
+    <button class="gbtn" id="googleBtn">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+      Prihlásiť sa cez Google
+    </button>
+    <button class="ghostbtn" id="tryLocalBtn">
+      Vyskúšať bez prihlásenia – len tento telefón, bez synchronizácie
+    </button>
+    <div class="err" id="authError"></div>
+  </div>
+
+  <div id="gateCreatePw" hidden>
+    <p><b style="color:var(--text)">Vymysli si šifrovacie heslo</b><br>
+       Týmto heslom sa poznámky zašifrujú ešte v telefóne, skôr než
+       odídu ku Googlu. Google ani nikto iný si ich bez neho neprečíta.
+       Je to <b style="color:var(--text)">iné heslo</b>, než máš do Google účtu –
+       vymysli si vlastné, aspoň 10 znakov, najlepšie krátku vetu,
+       ktorú si zapamätáš.</p>
+    <div class="warnbox">
+      ⚠️ <b>Ak toto heslo zabudneš, poznámky sa nedajú obnoviť</b> –
+      nepomôže Google ani Morfeus. Napíš si ho na papier a odlož doma
+      na bezpečné miesto.
+    </div>
+    <input type="password" id="newPw1" placeholder="Nové šifrovacie heslo"
+           autocomplete="new-password">
+    <input type="password" id="newPw2" placeholder="Zopakuj heslo"
+           autocomplete="new-password">
+    <label class="remember">
+      <input type="checkbox" id="rememberCreate">
+      <span>Zapamätať odomknutie na tomto telefóne
+        <small>Apka sa potom nebude pýtať heslo. Kto však vie otvoriť
+        tvoj odomknutý telefón, otvorí aj poznámky.</small></span>
+    </label>
+    <button class="primarybtn" id="createPwBtn">🔐 Zašifrovať a pokračovať</button>
+    <button class="ghostbtn" id="createPwSignOut">Odhlásiť sa z Google účtu</button>
+    <div class="err" id="createPwError"></div>
+  </div>
+
+  <div id="gateUnlock" hidden>
+    <p><b style="color:var(--text)">Poznámky sú zamknuté 🔒</b><br>
+       Zadaj svoje šifrovacie heslo. Dešifrovanie prebehne len
+       v tomto telefóne, heslo nikam neodchádza.</p>
+    <input type="password" id="unlockPw" placeholder="Šifrovacie heslo"
+           autocomplete="current-password">
+    <label class="remember">
+      <input type="checkbox" id="rememberUnlock">
+      <span>Zapamätať odomknutie na tomto telefóne
+        <small>Apka sa potom nebude pýtať heslo. Kto však vie otvoriť
+        tvoj odomknutý telefón, otvorí aj poznámky.</small></span>
+    </label>
+    <button class="primarybtn" id="unlockBtn">🔓 Odomknúť poznámky</button>
+    <button class="ghostbtn" id="unlockSignOut">Odhlásiť sa z Google účtu</button>
+    <div class="err" id="unlockError"></div>
+  </div>
+</section>
+
+<!-- Hlavná obrazovka -->
+<main id="appMain" hidden>
+  <div class="banner" id="localBanner" hidden>
+    <span>⚠️ <b>Skúšobný režim</b> – poznámky sú len v tomto telefóne,
+      <b>nie sú šifrované heslom</b>, nesynchronizujú sa a nie sú zálohované.</span>
+    <button id="leaveLocalBtn">Prihlásiť sa</button>
+  </div>
+
+  <input class="search" id="searchInput" type="search"
+         placeholder="🔍 Hľadať v poznámkach…" autocomplete="off">
+
+  <div class="chips" id="catChips"></div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabActive">📝 Poznámky</button>
+    <button class="tab" id="tabArchived">🗄️ Archív</button>
+  </div>
+
+  <div class="grid" id="notesGrid"></div>
+  <div class="empty" id="emptyState" hidden></div>
+</main>
+
+<button class="fab" id="newNoteBtn" hidden>＋ Nová poznámka</button>
+<button id="installBtn" hidden>📲 Inštalovať apku</button>
+<div id="iosHint" hidden>📱 Na iPhone nainštaluješ cez <b>Zdieľať → Pridať na plochu</b></div>
+<div class="toast" id="toast" hidden></div>
+
+<!-- Editor poznámky -->
+<div class="overlay" id="editorOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Editor poznámky">
+    <input type="text" id="edTitle" placeholder="Nadpis (nepovinný)" maxlength="200">
+    <textarea id="edBody" placeholder="Napíš poznámku…"></textarea>
+
+    <div class="lbl">Farba poznámky</div>
+    <div class="swatches" id="edColors"></div>
+
+    <div class="lbl">Kategória</div>
+    <div class="catchips" id="edCats"></div>
+
+    <div class="actions">
+      <button class="save" id="edSave">Uložiť</button>
+      <button class="tool" id="edPin">📌 Pripnúť</button>
+      <button class="tool" id="edArchive">🗄️ Archivovať</button>
+      <button class="del" id="edDelete">🗑️ Zmazať</button>
+      <button class="tool" id="edClose">Zavrieť</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { firebaseConfig, isFirebaseConfigured } from "./firebase-config.js";
+import {
+  createCryptoMeta, unlockWithPassword, verifyKey,
+  encryptNote, decryptNote
+} from "./crypto.js";
+
+// ---------- Konštanty ----------
+const CATEGORIES = ["Práca", "Domov", "Nákup", "Ostatné"];
+const COLORS = [
+  { id: "siva",    label: "Sivá",    bg: "#1f2937" },
+  { id: "modra",   label: "Modrá",   bg: "#1e3a5f" },
+  { id: "zelena",  label: "Zelená",  bg: "#1c3a2a" },
+  { id: "fialova", label: "Fialová", bg: "#35255c" },
+  { id: "oranzova",label: "Oranžová",bg: "#4a2c14" },
+  { id: "ruzova",  label: "Ružová",  bg: "#4a1f33" },
+  { id: "zlta",    label: "Žltá",    bg: "#4a3d12" },
+  { id: "tyrkys",  label: "Tyrkysová", bg: "#123c3c" }
+];
+const LOCAL_KEY = "poznamky-skusobny-rezim-v1"; // oddelené od synchronizovaných
+const FB_VERSION = "10.14.1";
+const fbUrl = (m) => `https://www.gstatic.com/firebasejs/${FB_VERSION}/${m}`;
+
+// ---------- Stav ----------
+let mode = "gate";            // "gate" | "local" | "cloud"
+let notes = [];
+let user = null;
+let fb = null;                // Firebase moduly + inštancie
+let unsubNotes = null;
+let cryptoKey = null;         // odvodený kľúč – len v pamäti (alebo opt-in IndexedDB)
+let cryptoMeta = null;        // soľ + verifier z Firestore
+let snapshotSeq = 0;          // proti pretekaniu async dešifrovania
+let filterCat = "Všetky";
+let view = "active";          // "active" | "archived"
+let searchText = "";
+let editingId = null;
+let edColor = COLORS[0].id;
+let edCat = "Ostatné";
+let edPinned = false;
+let edArchived = false;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  gate: $("gate"), gateLoading: $("gateLoading"), gateSetup: $("gateSetup"),
+  gateSignIn: $("gateSignIn"), authError: $("authError"),
+  gateCreatePw: $("gateCreatePw"), gateUnlock: $("gateUnlock"),
+  lockBtn: $("lockBtn"),
+  header: $("appHeader"), main: $("appMain"), fab: $("newNoteBtn"),
+  grid: $("notesGrid"), empty: $("emptyState"), chips: $("catChips"),
+  search: $("searchInput"), sync: $("syncState"),
+  avatar: $("userAvatar"), signOut: $("signOutBtn"),
+  localBanner: $("localBanner"), toast: $("toast"),
+  overlay: $("editorOverlay"), edTitle: $("edTitle"), edBody: $("edBody"),
+  edColors: $("edColors"), edCats: $("edCats"),
+  edPin: $("edPin"), edArchive: $("edArchive"), edDelete: $("edDelete")
+};
+
+function toast(msg) {
+  els.toast.textContent = msg;
+  els.toast.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { els.toast.hidden = true; }, 2600);
+}
+function colorBg(id) {
+  const c = COLORS.find((x) => x.id === id);
+  return c ? c.bg : COLORS[0].bg;
+}
+function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+}
+function fmtDate(ts) {
+  if (!ts) return "";
+  const d = new Date(ts), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" });
+}
+
+// ---------- Vykreslenie ----------
+function visibleNotes() {
+  const q = searchText.trim().toLowerCase();
+  return notes
+    .filter((n) => (view === "archived") === !!n.archived)
+    .filter((n) => filterCat === "Všetky" || n.category === filterCat)
+    .filter((n) => !q ||
+      (n.title || "").toLowerCase().includes(q) ||
+      (n.body || "").toLowerCase().includes(q))
+    .sort((a, b) =>
+      (b.pinned === a.pinned ? 0 : b.pinned ? 1 : -1) ||
+      (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+function renderChips() {
+  const counts = {};
+  for (const n of notes) {
+    if ((view === "archived") === !!n.archived)
+      counts[n.category] = (counts[n.category] || 0) + 1;
+  }
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  els.chips.innerHTML = "";
+  for (const cat of ["Všetky", ...CATEGORIES]) {
+    const b = document.createElement("button");
+    b.className = "chip" + (filterCat === cat ? " active" : "");
+    const n = cat === "Všetky" ? total : (counts[cat] || 0);
+    b.innerHTML = "";
+    b.append(document.createTextNode(cat + " "));
+    const s = document.createElement("span");
+    s.className = "n"; s.textContent = n;
+    b.append(s);
+    b.onclick = () => { filterCat = cat; render(); };
+    els.chips.append(b);
+  }
+}
+
+function render() {
+  renderChips();
+  $("tabActive").classList.toggle("active", view === "active");
+  $("tabArchived").classList.toggle("active", view === "archived");
+  const list = visibleNotes();
+  els.grid.innerHTML = "";
+  for (const n of list) {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.style.background = colorBg(n.color);
+    if (n.pinned) {
+      const p = document.createElement("span");
+      p.className = "pinmark"; p.textContent = "📌";
+      card.append(p);
+    }
+    if (n.title) {
+      const h = document.createElement("h3");
+      h.textContent = n.title;
+      card.append(h);
+    }
+    if (n.body) {
+      const p = document.createElement("p");
+      p.textContent = n.body;
+      card.append(p);
+    }
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const cat = document.createElement("span");
+    cat.className = "cat"; cat.textContent = n.category || "Ostatné";
+    const date = document.createElement("span");
+    date.textContent = fmtDate(n.updatedAt);
+    const sp = document.createElement("span"); sp.className = "sp";
+    meta.append(cat, date, sp);
+    if (n.decryptFailed) {
+      // Poznámka sa nepodarilo rozšifrovať – nedá sa upraviť, len zmazať.
+      const delBtn = document.createElement("button");
+      delBtn.className = "qbtn";
+      delBtn.textContent = "🗑️";
+      delBtn.title = "Zmazať nečitateľnú poznámku";
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        if (!confirm("Zmazať túto nečitateľnú poznámku? Nedá sa to vrátiť.")) return;
+        await deleteNote(n.id);
+        toast("Poznámka zmazaná");
+      };
+      meta.append(delBtn);
+      card.onclick = () =>
+        toast("Táto poznámka sa nedá rozšifrovať týmto heslom.");
+    } else {
+      const pinBtn = document.createElement("button");
+      pinBtn.className = "qbtn" + (n.pinned ? " on" : "");
+      pinBtn.textContent = "📌";
+      pinBtn.title = n.pinned ? "Odopnúť" : "Pripnúť hore";
+      pinBtn.onclick = (e) => { e.stopPropagation(); saveNote({ ...n, pinned: !n.pinned }); };
+      const archBtn = document.createElement("button");
+      archBtn.className = "qbtn";
+      archBtn.textContent = n.archived ? "↩️" : "🗄️";
+      archBtn.title = n.archived ? "Vrátiť z archívu" : "Archivovať";
+      archBtn.onclick = (e) => {
+        e.stopPropagation();
+        saveNote({ ...n, archived: !n.archived });
+        toast(n.archived ? "Poznámka vrátená z archívu" : "Poznámka archivovaná");
+      };
+      meta.append(pinBtn, archBtn);
+      card.onclick = () => openEditor(n);
+    }
+    card.append(meta);
+    els.grid.append(card);
+  }
+  if (list.length === 0) {
+    els.empty.hidden = false;
+    els.empty.innerHTML = "";
+    const big = document.createElement("span");
+    big.className = "big";
+    big.textContent = view === "archived" ? "🗄️" : "📝";
+    els.empty.append(big, document.createTextNode(
+      searchText ? "Nič sa nenašlo. Skús iné slovo."
+      : view === "archived" ? "Archív je prázdny."
+      : filterCat !== "Všetky" ? `V kategórii ${filterCat} zatiaľ nič nie je.`
+      : "Zatiaľ tu nič nie je. Ťukni na ＋ Nová poznámka."));
+  } else {
+    els.empty.hidden = true;
+  }
+}
+
+function showApp() {
+  els.gate.hidden = true;
+  els.header.hidden = false;
+  els.main.hidden = false;
+  els.fab.hidden = false;
+  els.localBanner.hidden = mode !== "local";
+  els.signOut.hidden = mode !== "cloud";
+  els.lockBtn.hidden = mode !== "cloud";
+  if (mode === "cloud" && user && user.photoURL) {
+    els.avatar.src = user.photoURL;
+    els.avatar.hidden = false;
+  } else {
+    els.avatar.hidden = true;
+  }
+  if (mode === "local") {
+    els.sync.textContent = "len tento telefón";
+    els.sync.className = "sync";
+  }
+  render();
+}
+function showGate(which) {
+  mode = "gate";
+  els.gate.hidden = false;
+  els.header.hidden = true;
+  els.main.hidden = true;
+  els.fab.hidden = true;
+  els.gateLoading.hidden = which !== "loading";
+  els.gateSetup.hidden = which !== "setup";
+  els.gateSignIn.hidden = which !== "signin";
+  els.gateCreatePw.hidden = which !== "createpw";
+  els.gateUnlock.hidden = which !== "unlock";
+}
+
+// ---------- Šifrovanie: väzba ciphertextu na používateľa a poznámku ----------
+const verifierAad = (uid) => `poznamky-verifier:v1:${uid}`;
+const noteAad = (uid, noteId) => `poznamky:v1:${uid}:${noteId}`;
+
+// ---------- Ukladanie (lokálne aj cloud) ----------
+function loadLocal() {
+  try { notes = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; }
+  catch { notes = []; }
+}
+function persistLocal() {
+  localStorage.setItem(LOCAL_KEY, JSON.stringify(notes));
+}
+
+async function saveNote(note) {
+  note.updatedAt = Date.now();
+  if (mode === "local") {
+    const i = notes.findIndex((n) => n.id === note.id);
+    if (i >= 0) notes[i] = note; else notes.unshift(note);
+    persistLocal();
+    render();
+    return;
+  }
+  if (mode === "cloud" && fb && user) {
+    if (!cryptoKey) { toast("Poznámky sú zamknuté – najprv ich odomkni heslom."); return; }
+    if (note.decryptFailed) return; // nečitateľnú poznámku nikdy neprepisuj
+    const { id, decryptFailed, ...payload } = note;
+    try {
+      // Šifruje sa celý obsah poznámky. Do Firebase ide len ciphertext,
+      // IV, verzia a čas úpravy (na zoradenie) – nič čitateľné.
+      const enc = await encryptNote(cryptoKey, payload, noteAad(user.uid, id));
+      await fb.setDoc(fb.doc(fb.db, "users", user.uid, "notes", id), {
+        ...enc, updatedAt: note.updatedAt
+      });
+    } catch (e) {
+      console.error(e);
+      toast("Nepodarilo sa uložiť – skontroluj internet a skús znova.");
+    }
+  }
+}
+
+async function deleteNote(id) {
+  if (mode === "local") {
+    notes = notes.filter((n) => n.id !== id);
+    persistLocal();
+    render();
+    return;
+  }
+  if (mode === "cloud" && fb && user) {
+    try {
+      await fb.deleteDoc(fb.doc(fb.db, "users", user.uid, "notes", id));
+    } catch (e) {
+      console.error(e);
+      toast("Nepodarilo sa zmazať – skontroluj internet a skús znova.");
+    }
+  }
+}
+
+// ---------- Editor ----------
+function renderEditorPickers() {
+  els.edColors.innerHTML = "";
+  for (const c of COLORS) {
+    const b = document.createElement("button");
+    b.className = "sw" + (edColor === c.id ? " sel" : "");
+    b.style.background = c.bg;
+    b.title = c.label;
+    b.setAttribute("aria-label", "Farba " + c.label);
+    b.onclick = () => { edColor = c.id; renderEditorPickers(); };
+    els.edColors.append(b);
+  }
+  els.edCats.innerHTML = "";
+  for (const cat of CATEGORIES) {
+    const b = document.createElement("button");
+    b.className = "catchip" + (edCat === cat ? " sel" : "");
+    b.textContent = cat;
+    b.onclick = () => { edCat = cat; renderEditorPickers(); };
+    els.edCats.append(b);
+  }
+  els.edPin.textContent = edPinned ? "📌 Pripnuté" : "📌 Pripnúť";
+  els.edPin.classList.toggle("on", edPinned);
+  els.edArchive.textContent = edArchived ? "↩️ Vrátiť z archívu" : "🗄️ Archivovať";
+  els.edDelete.hidden = !editingId;
+}
+
+function openEditor(note) {
+  editingId = note ? note.id : null;
+  els.edTitle.value = note ? (note.title || "") : "";
+  els.edBody.value = note ? (note.body || "") : "";
+  edColor = note ? (note.color || COLORS[0].id) : COLORS[0].id;
+  edCat = note ? (note.category || "Ostatné")
+               : (filterCat !== "Všetky" ? filterCat : "Ostatné");
+  edPinned = note ? !!note.pinned : false;
+  edArchived = note ? !!note.archived : false;
+  renderEditorPickers();
+  els.overlay.hidden = false;
+  if (!note) setTimeout(() => els.edBody.focus(), 60);
+}
+function closeEditor() { els.overlay.hidden = true; editingId = null; }
+
+$("edSave").onclick = async () => {
+  const title = els.edTitle.value.trim();
+  const body = els.edBody.value.trim();
+  if (!title && !body) { toast("Poznámka je prázdna – niečo napíš 🙂"); return; }
+  const existing = notes.find((n) => n.id === editingId);
+  await saveNote({
+    id: editingId || newId(),
+    title, body, color: edColor, category: edCat,
+    pinned: edPinned, archived: edArchived,
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedAt: Date.now()
+  });
+  closeEditor();
+  toast("Uložené ✓");
+};
+els.edPin.onclick = () => { edPinned = !edPinned; renderEditorPickers(); };
+els.edArchive.onclick = () => { edArchived = !edArchived; renderEditorPickers(); };
+els.edDelete.onclick = async () => {
+  if (!editingId) return;
+  if (!confirm("Naozaj zmazať túto poznámku? Nedá sa to vrátiť.")) return;
+  const id = editingId;
+  closeEditor();
+  await deleteNote(id);
+  toast("Poznámka zmazaná");
+};
+$("edClose").onclick = closeEditor;
+els.overlay.addEventListener("click", (e) => {
+  if (e.target === els.overlay) closeEditor();
+});
+
+// ---------- Ovládanie hlavnej obrazovky ----------
+els.fab.onclick = () => openEditor(null);
+els.search.addEventListener("input", () => { searchText = els.search.value; render(); });
+$("tabActive").onclick = () => { view = "active"; render(); };
+$("tabArchived").onclick = () => { view = "archived"; render(); };
+
+// ---------- Skúšobný (lokálny) režim ----------
+function enterLocal() {
+  mode = "local";
+  user = null;
+  loadLocal();
+  showApp();
+}
+$("tryLocalBtn").onclick = enterLocal;
+$("tryLocalSetupBtn").onclick = enterLocal;
+$("leaveLocalBtn").onclick = () => {
+  notes = [];
+  showGate(isFirebaseConfigured ? "signin" : "setup");
+};
+
+// ---------- Zapamätané odomknutie (len na výslovné želanie) ----------
+// Ukladá sa non-extractable CryptoKey do IndexedDB tohto telefónu,
+// viazaný na uid. Heslo sa neukladá nikdy. Odhlásenie aj zamknutie
+// zapamätaný kľúč mažú.
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("poznamky-krypto", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("keys");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbKeyOp(mode, fn) {
+  const db = await idbOpen();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("keys", mode);
+      const req = fn(tx.objectStore("keys"));
+      tx.oncomplete = () => resolve(req ? req.result : undefined);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+const rememberKey = (uid, key) => idbKeyOp("readwrite", (s) => s.put(key, uid));
+const recallKey = (uid) => idbKeyOp("readonly", (s) => s.get(uid));
+const forgetKey = (uid) => idbKeyOp("readwrite", (s) => s.delete(uid));
+
+// ---------- Firebase ----------
+async function initFirebase() {
+  const [appMod, authMod, fsMod] = await Promise.all([
+    import(fbUrl("firebase-app.js")),
+    import(fbUrl("firebase-auth.js")),
+    import(fbUrl("firebase-firestore.js"))
+  ]);
+  const app = appMod.initializeApp(firebaseConfig);
+  const auth = authMod.getAuth(app);
+  let db;
+  try {
+    // Offline vyrovnávacia pamäť: poznámky sa dajú čítať aj písať bez
+    // internetu, po pripojení sa samy dosynchronizujú.
+    db = fsMod.initializeFirestore(app, {
+      localCache: fsMod.persistentLocalCache({
+        tabManager: fsMod.persistentMultipleTabManager()
+      })
+    });
+  } catch (e) {
+    console.warn("Offline cache sa nepodarila, pokračujem bez nej.", e);
+    db = fsMod.getFirestore(app);
+  }
+  fb = {
+    app, auth, db,
+    GoogleAuthProvider: authMod.GoogleAuthProvider,
+    signInWithPopup: authMod.signInWithPopup,
+    signInWithRedirect: authMod.signInWithRedirect,
+    getRedirectResult: authMod.getRedirectResult,
+    onAuthStateChanged: authMod.onAuthStateChanged,
+    signOut: authMod.signOut,
+    collection: fsMod.collection, doc: fsMod.doc,
+    onSnapshot: fsMod.onSnapshot,
+    setDoc: fsMod.setDoc, deleteDoc: fsMod.deleteDoc,
+    getDoc: fsMod.getDoc, runTransaction: fsMod.runTransaction
+  };
+
+  // Ak sme sa sem vrátili z presmerovania pri prihlasovaní, spracuj výsledok.
+  try {
+    await fb.getRedirectResult(auth);
+  } catch (e) {
+    console.error(e);
+    els.authError.textContent =
+      "Prihlásenie sa nepodarilo. Skús to prosím znova.";
+  }
+
+  fb.onAuthStateChanged(auth, (u) => { handleAuthChange(u); });
+}
+
+// Po prihlásení cez Google ešte treba odomknúť šifrovanie:
+// - ak používateľ ešte nemá šifrovacie heslo, vytvorí si ho,
+// - ak má na tomto telefóne zapamätané odomknutie, použije sa,
+// - inak sa ukáže obrazovka na zadanie hesla.
+async function handleAuthChange(u) {
+  user = u;
+  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+  cryptoKey = null;
+  cryptoMeta = null;
+  notes = [];
+  if (!u) {
+    if (mode !== "local") showGate("signin");
+    return;
+  }
+  mode = "cloud";
+  showGate("loading");
+  try {
+    const metaRef = fb.doc(fb.db, "users", u.uid, "meta", "crypto");
+    const snap = await fb.getDoc(metaRef);
+    if (!snap.exists()) {
+      showGate("createpw");
+      setTimeout(() => $("newPw1").focus(), 60);
+      return;
+    }
+    cryptoMeta = snap.data();
+    // Zapamätané odomknutie na tomto telefóne (ak si ho používateľ zapol).
+    try {
+      const remembered = await recallKey(u.uid);
+      if (remembered && await verifyKey(remembered, cryptoMeta, verifierAad(u.uid))) {
+        cryptoKey = remembered;
+        enterCloudApp();
+        return;
+      }
+      if (remembered) await forgetKey(u.uid).catch(() => {});
+    } catch (e) {
+      console.warn("Zapamätané odomknutie sa nepodarilo načítať.", e);
+    }
+    showGate("unlock");
+    setTimeout(() => $("unlockPw").focus(), 60);
+  } catch (e) {
+    console.error(e);
+    showGate("signin");
+    els.authError.textContent =
+      "Nepodarilo sa načítať šifrovacie nastavenie. Skontroluj internet " +
+      "a skús sa prihlásiť znova.";
+  }
+}
+
+function enterCloudApp() {
+  mode = "cloud";
+  notes = [];
+  showApp();
+  els.sync.textContent = "načítavam…";
+  els.sync.className = "sync";
+  subscribeNotes();
+}
+
+function subscribeNotes() {
+  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+  const uid = user.uid;
+  const key = cryptoKey;
+  const q = fb.collection(fb.db, "users", uid, "notes");
+  unsubNotes = fb.onSnapshot(q,
+    { includeMetadataChanges: true },
+    async (snap) => {
+      const seq = ++snapshotSeq;
+      const decrypted = await Promise.all(snap.docs.map(async (d) => {
+        const data = d.data();
+        try {
+          const payload = await decryptNote(key, data, noteAad(uid, d.id));
+          return { id: d.id, ...payload };
+        } catch (e) {
+          console.warn("Poznámka sa nepodarilo rozšifrovať:", d.id, e);
+          return {
+            id: d.id, decryptFailed: true,
+            title: "🔒 Nepodarilo sa rozšifrovať",
+            body: "Táto poznámka sa týmto heslom nedá prečítať. " +
+                  "Možno vznikla s iným heslom, alebo je poškodená.",
+            category: "Ostatné", color: "siva",
+            pinned: false, archived: false,
+            createdAt: data.updatedAt || 0, updatedAt: data.updatedAt || 0
+          };
+        }
+      }));
+      if (seq !== snapshotSeq || !cryptoKey) return; // medzitým zamknuté/novší snapshot
+      notes = decrypted;
+      const pending = snap.metadata.hasPendingWrites;
+      const offline = snap.metadata.fromCache && !navigator.onLine;
+      els.sync.textContent = pending ? "ukladá sa…"
+        : offline ? "offline – uloží sa po pripojení"
+        : "šifrované a synchronizované ✓";
+      els.sync.className = "sync" + (pending || offline ? "" : " ok");
+      render();
+    },
+    (err) => {
+      console.error(err);
+      els.sync.textContent = "chyba synchronizácie";
+      toast("Nepodarilo sa načítať poznámky. Skontroluj internet.");
+    });
+}
+
+// Zamknutie: kľúč zmizne z pamäte aj zo zapamätaného odomknutia,
+// poznámky sa z obrazovky vyčistia. Google prihlásenie zostáva.
+async function lockApp() {
+  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+  snapshotSeq++;
+  cryptoKey = null;
+  notes = [];
+  closeEditor();
+  if (user) await forgetKey(user.uid).catch(() => {});
+  $("unlockPw").value = "";
+  $("unlockError").textContent = "";
+  $("rememberUnlock").checked = false;
+  showGate("unlock");
+  toast("Poznámky zamknuté 🔒");
+}
+els.lockBtn.onclick = lockApp;
+
+async function maybeRemember(checkboxId) {
+  if (!$(checkboxId).checked || !user || !cryptoKey) return;
+  try {
+    await rememberKey(user.uid, cryptoKey);
+  } catch (e) {
+    console.warn(e);
+    toast("Odomknutie sa na tomto telefóne nepodarilo zapamätať – " +
+          "heslo bude treba zadávať pri každom otvorení.");
+  }
+}
+
+// Vytvorenie šifrovacieho hesla (prvé prihlásenie).
+$("createPwBtn").onclick = async () => {
+  const err = $("createPwError");
+  const pw1 = $("newPw1").value;
+  const pw2 = $("newPw2").value;
+  err.textContent = "";
+  if (pw1.length < 8) {
+    err.textContent = "Heslo je krátke – daj aspoň 8 znakov, lepšie 10 a viac. " +
+      "Krátka veta, ktorú si pamätáš, je výborná voľba.";
+    return;
+  }
+  if (pw1 !== pw2) {
+    err.textContent = "Heslá sa nezhodujú. Skús to prosím znova, pomaly.";
+    return;
+  }
+  const btn = $("createPwBtn");
+  btn.disabled = true;
+  btn.textContent = "Šifrujem…";
+  try {
+    const { key, meta } = await createCryptoMeta(pw1, verifierAad(user.uid));
+    // Metadáta vytvor len ak ešte neexistujú (druhý telefón mohol byť
+    // rýchlejší) – inak by sa prepísala soľ a poznámky by nešli prečítať.
+    const metaRef = fb.doc(fb.db, "users", user.uid, "meta", "crypto");
+    const existing = await fb.runTransaction(fb.db, async (tx) => {
+      const snap = await tx.get(metaRef);
+      if (snap.exists()) return snap.data();
+      tx.set(metaRef, meta);
+      return null;
+    });
+    $("newPw1").value = "";
+    $("newPw2").value = "";
+    if (existing) {
+      cryptoMeta = existing;
+      showGate("unlock");
+      $("unlockError").textContent =
+        "Šifrovacie heslo už bolo vytvorené (asi na druhom telefóne). " +
+        "Zadaj ho prosím sem.";
+      return;
+    }
+    cryptoMeta = meta;
+    cryptoKey = key;
+    await maybeRemember("rememberCreate");
+    enterCloudApp();
+    toast("Hotovo 🔐 Poznámky sa odteraz šifrujú tvojím heslom.");
+  } catch (e) {
+    console.error(e);
+    err.textContent = "Nepodarilo sa uložiť šifrovacie nastavenie. " +
+      "Skontroluj internet a skús to znova.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔐 Zašifrovať a pokračovať";
+  }
+};
+
+// Odomknutie existujúcich poznámok heslom.
+async function doUnlock() {
+  const err = $("unlockError");
+  const pw = $("unlockPw").value;
+  err.textContent = "";
+  if (!pw) { err.textContent = "Zadaj prosím svoje šifrovacie heslo."; return; }
+  const btn = $("unlockBtn");
+  btn.disabled = true;
+  btn.textContent = "Odomykám…";
+  try {
+    cryptoKey = await unlockWithPassword(pw, cryptoMeta, verifierAad(user.uid));
+    $("unlockPw").value = "";
+    await maybeRemember("rememberUnlock");
+    enterCloudApp();
+  } catch (e) {
+    console.error(e);
+    if (e.code === "wrong-password") {
+      err.textContent = "To heslo nesedí. Skús znova – pozor na veľké " +
+        "písmená a diakritiku. (Je to šifrovacie heslo, nie heslo do Googlu.)";
+    } else if (e.code === "bad-meta") {
+      err.textContent = "Šifrovacie nastavenie vyzerá poškodené. " +
+        "Ozvi sa Morfeusovi, pozrieme sa na to spolu.";
+    } else {
+      err.textContent = "Odomknutie sa nepodarilo. Skús to prosím znova.";
+    }
+    $("unlockPw").select();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔓 Odomknúť poznámky";
+  }
+}
+$("unlockBtn").onclick = doUnlock;
+$("unlockPw").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") doUnlock();
+});
+$("newPw2").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("createPwBtn").click();
+});
+
+$("googleBtn").onclick = async () => {
+  if (!fb) return;
+  const btn = $("googleBtn");
+  btn.disabled = true;
+  els.authError.textContent = "";
+  const provider = new fb.GoogleAuthProvider();
+  try {
+    await fb.signInWithPopup(fb.auth, provider);
+  } catch (e) {
+    console.error(e);
+    // V nainštalovanej apke / niektorých prehliadačoch vyskakovacie okno
+    // nefunguje – vtedy použijeme presmerovanie na Google a späť.
+    if (["auth/popup-blocked",
+         "auth/operation-not-supported-in-this-environment",
+         "auth/web-storage-unsupported"].includes(e.code)) {
+      try {
+        await fb.signInWithRedirect(fb.auth, provider);
+        return;
+      } catch (e2) {
+        console.error(e2);
+      }
+    }
+    if (e.code !== "auth/popup-closed-by-user" &&
+        e.code !== "auth/cancelled-popup-request") {
+      els.authError.textContent =
+        "Prihlásenie sa nepodarilo (" + (e.code || "chyba") +
+        "). Skús to znova, prípadne skontroluj internet.";
+    }
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+async function doSignOut(askFirst) {
+  if (!fb) return;
+  if (askFirst && !confirm(
+    "Odhlásiť sa? Zašifrované poznámky zostanú uložené v tvojom " +
+    "Google účte a zapamätané odomknutie sa z tohto telefónu zmaže.")) return;
+  if (unsubNotes) { unsubNotes(); unsubNotes = null; }
+  snapshotSeq++;
+  if (user) await forgetKey(user.uid).catch(() => {});
+  cryptoKey = null;
+  cryptoMeta = null;
+  notes = [];
+  closeEditor();
+  await fb.signOut(fb.auth);
+  toast("Odhlásený. Dovidenia 👋");
+}
+els.signOut.onclick = () => doSignOut(true);
+$("unlockSignOut").onclick = () => doSignOut(false);
+$("createPwSignOut").onclick = () => doSignOut(false);
+
+// ---------- Štart ----------
+(async function start() {
+  if (!isFirebaseConfigured) {
+    showGate("setup");
+    return;
+  }
+  showGate("loading");
+  try {
+    await initFirebase();
+  } catch (e) {
+    console.error(e);
+    showGate("signin");
+    els.authError.textContent =
+      "Nepodarilo sa načítať prihlasovanie – asi chýba internet. " +
+      "Skús to znova, alebo použi skúšobný režim nižšie.";
+  }
+})();
+
+// ---------- Inštalácia (PWA) – rovnaký vzor ako kalendár ----------
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () =>
+    navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+let deferredInstall = null;
+const installBtn = $("installBtn");
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  installBtn.hidden = false;
+});
+installBtn.addEventListener("click", async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice.catch(() => {});
+  deferredInstall = null;
+  installBtn.hidden = true;
+});
+window.addEventListener("appinstalled", () => { installBtn.hidden = true; });
+(function () {
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var standalone = window.navigator.standalone ||
+    window.matchMedia("(display-mode: standalone)").matches;
+  if (isIOS && !standalone) $("iosHint").hidden = false;
+})();
+</script>
+</body>
+</html>
