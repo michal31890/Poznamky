@@ -58,14 +58,6 @@
 
   main{max-width:900px; margin:0 auto; padding:14px 16px 0; min-width:0}
   @media (max-width:560px){ main{padding:12px 12px 0} }
-  .banner{background:#2a1e0e; border:1px solid #7c4a12; color:#fcd9a8;
-    border-radius:var(--radius); padding:12px 14px; font-size:14px; margin-bottom:14px;
-    display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-  .banner b{color:#fff}
-  .banner button{margin-left:auto; background:var(--accent); color:var(--accent-text);
-    border:0; border-radius:999px; padding:8px 14px; font-weight:700}
-  .banner button.ghost{background:transparent; color:#fcd9a8;
-    border:1px solid #7c4a12; margin-left:0}
   .toolbar{display:flex; gap:8px; margin:12px 0 0}
   .toolbar button{flex:1; background:var(--panel); color:var(--muted);
     border:1px solid var(--line); border-radius:12px; padding:10px 6px;
@@ -134,10 +126,6 @@
   .gate .cardbox{background:var(--panel); border:1px solid var(--line);
     border-radius:var(--radius); padding:20px; text-align:left; margin:18px 0}
   .gate .cardbox li{margin:8px 0; line-height:1.5; color:#d7dee7}
-  .gbtn{display:flex; align-items:center; justify-content:center; gap:12px; width:100%;
-    background:#fff; color:#1f2937; border:0; border-radius:999px; padding:15px;
-    font-size:16px; font-weight:700; margin-top:8px}
-  .gbtn:disabled{opacity:.6}
   .ghostbtn{width:100%; background:transparent; color:var(--muted);
     border:1px solid var(--line); border-radius:999px; padding:14px;
     font-size:15px; font-weight:600; margin-top:12px}
@@ -234,7 +222,7 @@
   </div>
 </header>
 
-<!-- Obrazovka: privítanie / heslo / prenos / obnova -->
+<!-- Obrazovka: privítanie / heslo / obnova -->
 <section class="gate" id="gate">
   <img src="icon.svg" alt="Ikona apky Poznámky">
   <h2>Poznámky</h2>
@@ -242,12 +230,9 @@
 
   <div id="gateWelcome" hidden>
     <p>Poznámky budú <b style="color:var(--text)">len v tomto telefóne</b>,
-       šifrované tvojím heslom. Žiadny Google, žiadna synchronizácia –
+       šifrované tvojím heslom. Žiadna synchronizácia –
        zálohu si urobíš do súboru, ktorý máš pod kontrolou ty.</p>
-    <button class="primarybtn" id="welcomeMigrateBtn">
-      ☁️ Preniesť poznámky z Googlu
-    </button>
-    <button class="ghostbtn" id="welcomeCreateBtn">
+    <button class="primarybtn" id="welcomeCreateBtn">
       Vytvoriť nové poznámky v telefóne
     </button>
     <button class="ghostbtn" id="welcomeRestoreBtn">
@@ -300,33 +285,6 @@
     <div class="err" id="unlockError"></div>
   </div>
 
-  <div id="gateMigrate" hidden>
-    <p><b style="color:var(--text)">Jednorazový prenos z Googlu ☁️</b><br>
-       Prihlásiš sa cez Google, zadáš svoje šifrovacie heslo a poznámky
-       sa prenesú sem do telefónu. Potom sa apka z Googlu odhlási
-       a Google už nebude potrebovať. Poznámky v Googli zostanú
-       nedotknuté – nič sa tam nemaže.</p>
-    <p id="migrateStatus" style="color:var(--text)"></p>
-    <button class="gbtn" id="migrateGoogleBtn" hidden>
-      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-      Prihlásiť sa cez Google
-    </button>
-    <div id="migratePwWrap" hidden>
-      <input type="password" id="migratePw" placeholder="Šifrovacie heslo poznámok"
-             autocomplete="current-password">
-      <label class="remember">
-        <input type="checkbox" id="rememberMigrate" checked>
-        <span>Zapamätať odomknutie na tomto telefóne
-          <small>Apka sa potom nebude pýtať heslo – chráni ju zámok
-          telefónu. Kto však vie otvoriť tvoj odomknutý telefón,
-          otvorí aj poznámky.</small></span>
-      </label>
-      <button class="primarybtn" id="migrateBtn">☁️ Preniesť poznámky do telefónu</button>
-    </div>
-    <button class="ghostbtn" id="migrateBack">Späť</button>
-    <div class="err" id="migrateError"></div>
-  </div>
-
   <div id="gateRestore" hidden>
     <p><b style="color:var(--text)">Obnova zo zálohy 📂</b><br>
        <span id="restoreFileName"></span><br>
@@ -350,13 +308,6 @@
 
 <!-- Hlavná obrazovka -->
 <main id="appMain" hidden>
-  <div class="banner" id="migrateBanner" hidden>
-    <span>☁️ Máš poznámky ešte aj v Googli? Prenes ich sem do telefónu,
-      potom už Google nebude treba.</span>
-    <button id="bannerMigrateBtn">Preniesť</button>
-    <button class="ghost" id="bannerDismissBtn">Už nemám</button>
-  </div>
-
   <input class="search" id="searchInput" type="search"
          placeholder="🔍 Hľadať v poznámkach…" autocomplete="off">
 
@@ -425,17 +376,15 @@
 </div>
 
 <script type="module">
-// Normálne používanie je úplne bez Googlu: poznámky sú len v tomto
-// telefóne (IndexedDB), šifrované heslom. Firebase sa načítava len
-// pri jednorazovom prenose starých poznámok z Googlu (dynamický
-// import nižšie) – pri bežnom štarte apky sa Google vôbec nekontaktuje.
+// Poznámky sú len v tomto telefóne (IndexedDB), šifrované heslom.
+// Apka nemá žiadny účet ani synchronizáciu a na internet nesiaha.
 import {
   createCryptoMeta, unlockWithPassword, verifyKey
 } from "./crypto.js";
 import {
-  LOCAL_VERIFIER_AAD, localNoteAad, cloudVerifierAad,
+  LOCAL_VERIFIER_AAD, localNoteAad,
   mergeNotes, encryptPlainNotes, decryptLocalRecords,
-  buildBackup, parseBackup, decryptBackupNotes, migrateCloudNotes
+  buildBackup, parseBackup, decryptBackupNotes
 } from "./vault.js";
 
 // ---------- Konštanty ----------
@@ -452,17 +401,13 @@ const COLORS = [
 ];
 const TRIAL_KEY = "poznamky-skusobny-rezim-v1"; // starý skúšobný režim (plaintext)
 const REMEMBER_ID = "lokalny-trezor-v1";
-const MIGRATE_RETURN_KEY = "poznamky-migracia-navrat";
-const FB_VERSION = "10.14.1";
-const fbUrl = (m) => `https://www.gstatic.com/firebasejs/${FB_VERSION}/${m}`;
 
 // ---------- Stav ----------
 let mode = "gate";            // "gate" | "app"
 let notes = [];               // rozšifrované poznámky (len v pamäti)
-let vaultRecord = null;       // { crypto, migratedFromGoogle, createdAt }
+let vaultRecord = null;       // { crypto, createdAt }
 let cryptoKey = null;         // odvodený kľúč – pamäť / zapamätané odomknutie
 let pendingBackup = null;     // rozparsovaná záloha čakajúca na heslo
-let migrateCtx = null;        // { fb, user, cloudMeta } počas prenosu z Googlu
 let filterCat = "Všetky";
 let view = "active";          // "active" | "archived"
 let searchText = "";
@@ -478,12 +423,12 @@ const els = {
   gate: $("gate"), gateLoading: $("gateLoading"),
   gateWelcome: $("gateWelcome"), welcomeError: $("welcomeError"),
   gateCreatePw: $("gateCreatePw"), gateUnlock: $("gateUnlock"),
-  gateMigrate: $("gateMigrate"), gateRestore: $("gateRestore"),
+  gateRestore: $("gateRestore"),
   lockBtn: $("lockBtn"),
   header: $("appHeader"), main: $("appMain"), fab: $("newNoteBtn"),
   grid: $("notesGrid"), empty: $("emptyState"), chips: $("catChips"),
   search: $("searchInput"), sync: $("syncState"),
-  migrateBanner: $("migrateBanner"), toast: $("toast"),
+  toast: $("toast"),
   overlay: $("editorOverlay"), edTitle: $("edTitle"), edBody: $("edBody"),
   edColors: $("edColors"), edCats: $("edCats"),
   edPin: $("edPin"), edArchive: $("edArchive"), edDelete: $("edDelete"),
@@ -831,7 +776,6 @@ function showApp() {
   els.fab.hidden = false;
   els.sync.textContent = "len v tomto telefóne 🔒";
   els.sync.className = "sync ok";
-  els.migrateBanner.hidden = !vaultRecord || !!vaultRecord.migratedFromGoogle;
   render();
 }
 function showGate(which) {
@@ -844,13 +788,12 @@ function showGate(which) {
   els.gateWelcome.hidden = which !== "welcome";
   els.gateCreatePw.hidden = which !== "createpw";
   els.gateUnlock.hidden = which !== "unlock";
-  els.gateMigrate.hidden = which !== "migrate";
   els.gateRestore.hidden = which !== "restore";
 }
 
 // ---------- Lokálne úložisko: trezor v IndexedDB ----------
 // Databáza "poznamky-lokalne": store "meta" (záznam trezoru: krypto
-// metadáta + príznak prenosu z Googlu) a store "notes" (zašifrované
+// metadáta) a store "notes" (zašifrované
 // záznamy podľa id). Plaintext sa do úložiska nikdy nezapisuje.
 function vaultDbOpen() {
   return new Promise((resolve, reject) => {
@@ -1188,8 +1131,6 @@ const recallKey = () =>
   keyDbOp("readonly", (st) => st.get(REMEMBER_ID));
 const forgetRememberedKey = () =>
   keyDbOp("readwrite", (st) => st.delete(REMEMBER_ID));
-const forgetCloudKey = (uid) =>
-  keyDbOp("readwrite", (st) => st.delete(uid));
 
 async function applyRememberChoice(checkboxId) {
   try {
@@ -1279,7 +1220,7 @@ $("createPwBtn").onclick = async () => {
       return;
     }
     const { key, meta } = await createCryptoMeta(pw1, LOCAL_VERIFIER_AAD);
-    vaultRecord = { crypto: meta, migratedFromGoogle: false, createdAt: Date.now() };
+    vaultRecord = { crypto: meta, createdAt: Date.now() };
     cryptoKey = key;
     await vaultWriteMeta(vaultRecord);
     $("newPw1").value = "";
@@ -1448,7 +1389,6 @@ $("restoreBtn").onclick = async () => {
       // Nový telefón: trezor vznikne z hesla a metadát zálohy.
       vaultRecord = {
         crypto: pendingBackup.backup.crypto,
-        migratedFromGoogle: false,
         createdAt: Date.now()
       };
       cryptoKey = key;
@@ -1502,266 +1442,9 @@ $("restorePw").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("restoreBtn").click();
 });
 
-// ---------- Jednorazový prenos z Googlu ----------
-// Firebase sa načítava len tu, po ťuknutí na prenos. Cloud poznámky
-// sa len čítajú – nikdy sa nemenia ani nemažú. Po prenose sa apka
-// z Googlu odhlási.
-async function initMigrationFirebase() {
-  if (migrateCtx && migrateCtx.fb) return migrateCtx.fb;
-  const [{ firebaseConfig, isFirebaseConfigured }, appMod, authMod, fsMod] =
-    await Promise.all([
-      import("./firebase-config.js"),
-      import(fbUrl("firebase-app.js")),
-      import(fbUrl("firebase-auth.js")),
-      import(fbUrl("firebase-firestore.js"))
-    ]);
-  if (!isFirebaseConfigured) {
-    throw new Error("Firebase nie je nastavený.");
-  }
-  const app = appMod.initializeApp(firebaseConfig);
-  const auth = authMod.getAuth(app);
-  const db = fsMod.getFirestore(app);
-  const fb = {
-    app, auth, db,
-    GoogleAuthProvider: authMod.GoogleAuthProvider,
-    signInWithPopup: authMod.signInWithPopup,
-    signInWithRedirect: authMod.signInWithRedirect,
-    getRedirectResult: authMod.getRedirectResult,
-    onAuthStateChanged: authMod.onAuthStateChanged,
-    signOut: authMod.signOut,
-    collection: fsMod.collection, doc: fsMod.doc,
-    getDoc: fsMod.getDoc, getDocs: fsMod.getDocs
-  };
-  migrateCtx = { fb, user: null, cloudMeta: null };
-  try { await fb.getRedirectResult(auth); } catch (e) { console.warn(e); }
-  fb.onAuthStateChanged(auth, (u) => { handleMigrateAuth(u); });
-  return fb;
-}
-
-async function handleMigrateAuth(u) {
-  if (!migrateCtx) return;
-  migrateCtx.user = u;
-  migrateCtx.cloudMeta = null;
-  const status = $("migrateStatus");
-  const googleBtn = $("migrateGoogleBtn");
-  const pwWrap = $("migratePwWrap");
-  if (!u) {
-    status.textContent = "";
-    googleBtn.hidden = false;
-    googleBtn.dataset.action = "signin";
-    googleBtn.lastChild.textContent = " Prihlásiť sa cez Google";
-    pwWrap.hidden = true;
-    return;
-  }
-  status.textContent = "Prihlásený cez Google" +
-    (u.email ? ` (${u.email})` : "") + ". Hľadám šifrované poznámky…";
-  googleBtn.hidden = true;
-  pwWrap.hidden = true;
-  try {
-    const fb = migrateCtx.fb;
-    const snap = await fb.getDoc(fb.doc(fb.db, "users", u.uid, "meta", "crypto"));
-    if (!snap.exists()) {
-      status.textContent = "V tomto Google účte som nenašiel šifrované " +
-        "poznámky. Možno si prihlásený iným účtom, než si používal.";
-      googleBtn.hidden = false;
-      googleBtn.dataset.action = "signout";
-      googleBtn.lastChild.textContent = " Odhlásiť a skúsiť iný účet";
-      return;
-    }
-    migrateCtx.cloudMeta = snap.data();
-    status.textContent = "Prihlásený cez Google" +
-      (u.email ? ` (${u.email})` : "") +
-      ". Zadaj šifrovacie heslo poznámok a prenesiem ich do telefónu.";
-    pwWrap.hidden = false;
-    setTimeout(() => $("migratePw").focus(), 60);
-  } catch (e) {
-    console.error(e);
-    status.textContent = "";
-    $("migrateError").textContent =
-      "Nepodarilo sa spojiť s Googlom. Skontroluj internet a skús znova.";
-    googleBtn.hidden = false;
-    googleBtn.dataset.action = "signout";
-    googleBtn.lastChild.textContent = " Odhlásiť a skúsiť iný účet";
-  }
-}
-
-async function openMigration() {
-  showGate("migrate");
-  $("migrateError").textContent = "";
-  $("migratePw").value = "";
-  $("rememberMigrate").checked = true;
-  $("migrateStatus").textContent = "Načítavam prihlásenie cez Google…";
-  $("migrateGoogleBtn").hidden = true;
-  $("migratePwWrap").hidden = true;
-  try {
-    await initMigrationFirebase();
-    // onAuthStateChanged doplní stav (prihlásený / treba prihlásiť)
-  } catch (e) {
-    console.error(e);
-    $("migrateStatus").textContent = "";
-    $("migrateError").textContent =
-      "Nepodarilo sa načítať prihlásenie cez Google – asi chýba internet. " +
-      "Skús to znova, keď budeš online.";
-  }
-}
-$("welcomeMigrateBtn").onclick = openMigration;
-$("bannerMigrateBtn").onclick = openMigration;
-
-$("bannerDismissBtn").onclick = async () => {
-  if (!vaultRecord) return;
-  vaultRecord = { ...vaultRecord, migratedFromGoogle: true };
-  try { await vaultWriteMeta(vaultRecord); } catch (e) { console.warn(e); }
-  els.migrateBanner.hidden = true;
-};
-
-async function endMigrationSession() {
-  if (!migrateCtx) return;
-  const { fb, user } = migrateCtx;
-  migrateCtx = null;
-  try { if (user) await forgetCloudKey(user.uid); } catch { /* nevadí */ }
-  try { await fb.signOut(fb.auth); } catch { /* nevadí */ }
-}
-
-$("migrateBack").onclick = async () => {
-  await endMigrationSession();
-  if (vaultRecord && cryptoKey) showApp();
-  else if (vaultRecord) showGate("unlock");
-  else showGate("welcome");
-};
-
-$("migrateGoogleBtn").onclick = async () => {
-  if (!migrateCtx) return;
-  const fb = migrateCtx.fb;
-  const btn = $("migrateGoogleBtn");
-  if (btn.dataset.action === "signout") {
-    await fb.signOut(fb.auth).catch(() => {});
-    return;
-  }
-  btn.disabled = true;
-  $("migrateError").textContent = "";
-  const provider = new fb.GoogleAuthProvider();
-  try {
-    await fb.signInWithPopup(fb.auth, provider);
-  } catch (e) {
-    console.error(e);
-    if (["auth/popup-blocked",
-         "auth/operation-not-supported-in-this-environment",
-         "auth/web-storage-unsupported"].includes(e.code)) {
-      try {
-        localStorage.setItem(MIGRATE_RETURN_KEY, "1");
-        await fb.signInWithRedirect(fb.auth, provider);
-        return;
-      } catch (e2) {
-        console.error(e2);
-        localStorage.removeItem(MIGRATE_RETURN_KEY);
-      }
-    }
-    if (e.code !== "auth/popup-closed-by-user" &&
-        e.code !== "auth/cancelled-popup-request") {
-      $("migrateError").textContent =
-        "Prihlásenie sa nepodarilo (" + (e.code || "chyba") +
-        "). Skús to znova, prípadne skontroluj internet.";
-    }
-  } finally {
-    btn.disabled = false;
-  }
-};
-
-$("migrateBtn").onclick = async () => {
-  const err = $("migrateError");
-  err.textContent = "";
-  if (!migrateCtx || !migrateCtx.user || !migrateCtx.cloudMeta) {
-    err.textContent = "Najprv sa prihlás cez Google.";
-    return;
-  }
-  const pw = $("migratePw").value;
-  if (!pw) { err.textContent = "Zadaj šifrovacie heslo poznámok."; return; }
-  if (vaultRecord && !cryptoKey) {
-    // Trezor existuje, ale je zamknutý (napr. návrat z presmerovania).
-    try {
-      const remembered = await recallKey();
-      if (remembered &&
-          await verifyKey(remembered, vaultRecord.crypto, LOCAL_VERIFIER_AAD)) {
-        cryptoKey = remembered;
-      }
-    } catch { /* nižšie vysvetlíme */ }
-    if (!cryptoKey) {
-      err.textContent = "Poznámky v telefóne sú zamknuté. Ťukni na Späť, " +
-        "odomkni ich heslom a prenos zopakuj cez banner v apke.";
-      return;
-    }
-  }
-  const btn = $("migrateBtn");
-  btn.disabled = true;
-  btn.textContent = "Prenášam…";
-  const { fb, user, cloudMeta } = migrateCtx;
-  try {
-    const cloudKey =
-      await unlockWithPassword(pw, cloudMeta, cloudVerifierAad(user.uid));
-    const snap = await fb.getDocs(
-      fb.collection(fb.db, "users", user.uid, "notes"));
-    const cloudDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    const existing = vaultRecord
-      ? notes.filter((n) => !n.decryptFailed)
-      : [];
-    const result = await migrateCloudNotes({
-      cloudKey, uid: user.uid, cloudDocs, existing
-    });
-    const done = result.failedIds.length === 0;
-    if (!vaultRecord) {
-      // Nový trezor s tým istým heslom, aké mal v Googli.
-      const { key, meta } = await createCryptoMeta(pw, LOCAL_VERIFIER_AAD);
-      vaultRecord = {
-        crypto: meta, migratedFromGoogle: done, createdAt: Date.now()
-      };
-      cryptoKey = key;
-      const records = await encryptPlainNotes(cryptoKey, result.merged);
-      await vaultWriteMetaAndRecords(vaultRecord, records);
-    } else {
-      if (result.changed.length) {
-        const records = await encryptPlainNotes(cryptoKey, result.changed);
-        await vaultWriteRecords(records);
-      }
-      if (done && !vaultRecord.migratedFromGoogle) {
-        vaultRecord = { ...vaultRecord, migratedFromGoogle: true };
-        await vaultWriteMeta(vaultRecord);
-      }
-    }
-    await applyRememberChoice("rememberMigrate");
-    requestPersistentStorage();
-    $("migratePw").value = "";
-    await endMigrationSession(); // odhlásenie z Googlu, cloud nedotknutý
-    await enterApp();
-    if (done) {
-      toast(`Poznámky prenesené z Googlu ✓ (${result.merged.length}) ` +
-            "Google už netreba.");
-    } else {
-      toast(`Prenesené ${result.added + result.updated} poznámok, ` +
-            `${result.failedIds.length} sa nepodarilo rozšifrovať. ` +
-            "V Googli zostali nedotknuté.");
-    }
-  } catch (e) {
-    console.error(e);
-    if (e.code === "wrong-password") {
-      err.textContent = "To heslo nesedí. Skús znova – pozor na veľké " +
-        "písmená a diakritiku. (Je to šifrovacie heslo, nie heslo do Googlu.)";
-      $("migratePw").select();
-    } else {
-      err.textContent = "Prenos sa nepodaril. Skontroluj internet a skús " +
-        "to znova – poznámky v Googli sú nedotknuté.";
-    }
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "☁️ Preniesť poznámky do telefónu";
-  }
-};
-$("migratePw").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") $("migrateBtn").click();
-});
-
 // ---------- Štart ----------
-// Bez Googlu: buď privítanie (nový trezor / prenos / obnova),
-// zapamätané odomknutie rovno do poznámok, alebo heslo.
+// Buď privítanie (nový trezor / obnova), zapamätané odomknutie
+// rovno do poznámok, alebo heslo.
 (async function start() {
   showGate("loading");
   try {
@@ -1772,12 +1455,6 @@ $("migratePw").addEventListener("keydown", (e) => {
     showGate("welcome");
     els.welcomeError.textContent =
       "Úložisko telefónu sa nepodarilo otvoriť. Skús apku zavrieť a otvoriť znova.";
-    return;
-  }
-  // Návrat z Google presmerovania počas prenosu.
-  if (localStorage.getItem(MIGRATE_RETURN_KEY)) {
-    localStorage.removeItem(MIGRATE_RETURN_KEY);
-    openMigration();
     return;
   }
   if (!vaultRecord) {

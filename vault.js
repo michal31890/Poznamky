@@ -4,9 +4,7 @@
 //  cez crypto.js. Tento modul rieši:
 //   - zlúčenie poznámok podľa id (novšia updatedAt vyhráva),
 //   - šifrovanú zálohu do súboru (len ciphertext + metadáta),
-//   - obnovu zo zálohy (všetko alebo nič, žiadne čiastočné prepísanie),
-//   - jednorazový prenos starých poznámok z Firebase (dešifrovanie
-//     starého formátu a zlúčenie; cloud sa nikdy nemení).
+//   - obnovu zo zálohy (všetko alebo nič, žiadne čiastočné prepísanie).
 //  Používa ho apka (index.html) aj Node testy – testuje sa presne
 //  ten istý kód, ktorý beží v telefóne.
 // ============================================================
@@ -17,9 +15,6 @@ import {
 // Väzba ciphertextu na lokálny trezor a konkrétnu poznámku (AAD).
 export const LOCAL_VERIFIER_AAD = "poznamky-lokalne-verifier:v1";
 export const localNoteAad = (id) => `poznamky-lokalne:v1:${id}`;
-// Starý cloud formát (len na jednorazový prenos z Googlu).
-export const cloudVerifierAad = (uid) => `poznamky-verifier:v1:${uid}`;
-export const cloudNoteAad = (uid, id) => `poznamky:v1:${uid}:${id}`;
 
 export const BACKUP_KIND = "poznamky-sifrovana-zaloha";
 export const BACKUP_VERSION = 1;
@@ -202,29 +197,3 @@ export async function decryptBackupNotes(password, backup) {
   return { key, notes };
 }
 
-// ---------- Jednorazový prenos z Googlu (Firebase) ----------
-// cloudDocs: [{ id, ciphertext, iv, version, updatedAt }] zo starého
-// Firestore. Rozšifruje ich cloud kľúčom a zlúči do existujúcich
-// lokálnych poznámok. Cloud dáta sa len čítajú, nikdy nemenia.
-// Nepodarilo rozšifrované poznámky sa vrátia v failedIds a ostatné
-// sa prenesú; opakovaný prenos je idempotentný (merge podľa id).
-export async function migrateCloudNotes({ cloudKey, uid, cloudDocs, existing }) {
-  const plain = [];
-  const failedIds = [];
-  for (const d of cloudDocs || []) {
-    try {
-      const payload = await decryptNote(cloudKey, d, cloudNoteAad(uid, d.id));
-      const note = sanitizeNote({
-        id: d.id, ...payload,
-        updatedAt: Number.isFinite(payload.updatedAt)
-          ? payload.updatedAt : (d.updatedAt || 0)
-      });
-      if (note) plain.push(note);
-      else failedIds.push(d.id);
-    } catch {
-      failedIds.push(d.id);
-    }
-  }
-  const result = mergeNotes(existing || [], plain);
-  return { ...result, failedIds, cloudCount: (cloudDocs || []).length };
-}

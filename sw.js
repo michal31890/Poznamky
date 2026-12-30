@@ -1,9 +1,7 @@
 // Service worker – offline obal apky (app shell).
 // Poznámky sú len v telefóne (IndexedDB) – service worker ich nikdy
-// nevidí ani neukladá. Do cache idú len vlastné súbory apky; Firebase
-// SDK z gstatic sa sťahuje len pri jednorazovom prenose z Googlu a
-// Firebase API / Google prihlásenie idú vždy priamo na sieť.
-const CACHE = "poznamky-v7";
+// nevidí ani neukladá. Do cache idú len vlastné súbory apky.
+const CACHE = "poznamky-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -35,12 +33,9 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  const isOwnFile = url.origin === self.location.origin;
-  const isFirebaseSdk =
-    url.hostname === "www.gstatic.com" && url.pathname.includes("/firebasejs/");
-  // Všetko ostatné (Firebase API, Google prihlásenie...) necháme ísť
-  // priamo na sieť, bez zásahu service workera.
-  if (!isOwnFile && !isFirebaseSdk) return;
+  // Cudzie adresy (napr. odkazy v poznámkach) necháme ísť priamo
+  // na sieť, bez zásahu service workera.
+  if (url.origin !== self.location.origin) return;
 
   e.respondWith(
     fetch(e.request)

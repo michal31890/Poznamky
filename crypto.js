@@ -73,7 +73,7 @@ export async function decryptText(key, ivB64, ciphertextB64, aad = "") {
 }
 
 // ---------- Krypto metadáta (soľ + overovač hesla) ----------
-// Ukladajú sa do Firestore ako users/{uid}/meta/crypto. Neobsahujú
+// Ukladajú sa len v telefóne (IndexedDB) a v šifrovanej zálohe. Neobsahujú
 // heslo ani kľúč – len soľ, počet iterácií a známy text zašifrovaný
 // kľúčom (verifier), podľa ktorého apka spozná nesprávne heslo.
 export async function createCryptoMeta(password, aad = "") {
