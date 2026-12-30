@@ -100,6 +100,9 @@
   .card p{margin:0; font-size:14px; line-height:1.45; color:#d7dee7; white-space:pre-wrap;
     overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:6;
     -webkit-box-orient:vertical; overflow:hidden; flex:1}
+  .card p a{color:#93c5fd; text-decoration:underline; overflow-wrap:anywhere}
+  .card img.noteimg{width:100%; max-height:180px; object-fit:cover;
+    border-radius:12px; display:block; background:rgba(0,0,0,.35)}
   .meta{display:flex; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.65);
     flex-wrap:wrap; min-width:0}
   .meta .cat{background:rgba(0,0,0,.35); padding:2px 8px; border-radius:999px; font-weight:700}
@@ -184,6 +187,24 @@
   .actions .tool.on{background:#3a2c12; border-color:var(--accent); color:#fcd9a8}
   .actions .del{background:transparent; color:var(--danger); border:1px solid #5b2b2b;
     border-radius:999px; padding:15px 18px; font-weight:700}
+  .imgbtns{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+  .imgbtns .tool{background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:999px; padding:12px 18px; font-weight:700}
+  .imgbtns .tool:disabled{opacity:.6}
+  .imgbtns .del{background:transparent; color:var(--danger); border:1px solid #5b2b2b;
+    border-radius:999px; padding:12px 18px; font-weight:700}
+  .imghint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.5}
+  #edImageWrap{margin-top:12px}
+  #edImagePreview{width:100%; max-height:240px; object-fit:contain; display:block;
+    border-radius:14px; background:var(--panel2); border:1px solid var(--line)}
+
+  /* Zväčšený obrázok cez celú obrazovku */
+  .imgview{position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.94);
+    display:flex; align-items:center; justify-content:center}
+  .imgview img{max-width:100vw; max-height:100dvh; object-fit:contain; display:block}
+  .imgview button{position:absolute; top:calc(14px + env(safe-area-inset-top)); right:14px;
+    width:44px; height:44px; border-radius:50%; border:1px solid #4b5563;
+    background:rgba(31,41,55,.9); color:#fff; font-size:18px}
 
   .toast{position:fixed; left:50%; transform:translateX(-50%);
     bottom:calc(96px + env(safe-area-inset-bottom)); z-index:60; background:#1f2937;
@@ -326,7 +347,18 @@
 <div class="overlay" id="editorOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Editor poznámky">
     <input type="text" id="edTitle" placeholder="Nadpis (nepovinný)" maxlength="200">
-    <textarea id="edBody" placeholder="Napíš poznámku…"></textarea>
+    <textarea id="edBody" placeholder="Napíš poznámku… Odkaz stačí vložiť, bude sa dať ťuknúť."></textarea>
+
+    <div id="edImageWrap" hidden>
+      <img id="edImagePreview" alt="Obrázok v poznámke">
+    </div>
+    <div class="imgbtns">
+      <button class="tool" id="edAddImage">🖼 Pridať obrázok</button>
+      <button class="del" id="edRemoveImage" hidden>Odstrániť obrázok</button>
+    </div>
+    <div class="imghint">Obrázok sa pred uložením zmenší a zašifruje
+      tvojím heslom ako zvyšok poznámky.</div>
+    <input type="file" id="edImageInput" accept="image/*" hidden>
 
     <div class="lbl">Farba poznámky</div>
     <div class="swatches" id="edColors"></div>
@@ -342,6 +374,12 @@
       <button class="tool" id="edClose">Zavrieť</button>
     </div>
   </div>
+</div>
+
+<!-- Zväčšený obrázok -->
+<div class="imgview" id="imageViewer" hidden>
+  <img id="imageViewerImg" alt="Obrázok z poznámky">
+  <button id="imageViewerClose" aria-label="Zavrieť obrázok">✕</button>
 </div>
 
 <script type="module">
@@ -384,6 +422,7 @@ let edColor = COLORS[0].id;
 let edCat = "Ostatné";
 let edPinned = false;
 let edArchived = false;
+let edImage = null;           // data URL obrázka v editore, alebo null
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -398,7 +437,11 @@ const els = {
   localBanner: $("localBanner"), toast: $("toast"),
   overlay: $("editorOverlay"), edTitle: $("edTitle"), edBody: $("edBody"),
   edColors: $("edColors"), edCats: $("edCats"),
-  edPin: $("edPin"), edArchive: $("edArchive"), edDelete: $("edDelete")
+  edPin: $("edPin"), edArchive: $("edArchive"), edDelete: $("edDelete"),
+  edImageWrap: $("edImageWrap"), edImagePreview: $("edImagePreview"),
+  edAddImage: $("edAddImage"), edRemoveImage: $("edRemoveImage"),
+  edImageInput: $("edImageInput"),
+  imageViewer: $("imageViewer"), imageViewerImg: $("imageViewerImg")
 };
 
 function toast(msg) {
@@ -421,6 +464,184 @@ function fmtDate(ts) {
   return sameDay
     ? d.toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" });
+}
+
+// ---------- Odkazy v texte a veľkosť obrázka ----------
+// Čisté funkcie bez DOM – testujú sa v Node presne v tomto znení.
+// --- ciste-funkcie-start ---
+// Z konca odkazu odstráni interpunkciu, ktorá patrí vete, nie odkazu
+// (napr. "pozri https://example.sk." – bodka na konci nie je súčasť adresy).
+function trimUrlEnd(u) {
+  let s = u;
+  while (s.length && ".,;:!?…'\"”’»".includes(s[s.length - 1])) s = s.slice(0, -1);
+  for (const [open, close] of [["(", ")"], ["[", "]"], ["{", "}"]]) {
+    while (s.endsWith(close) &&
+           s.split(close).length > s.split(open).length) s = s.slice(0, -1);
+  }
+  return s;
+}
+// Rozdelí text na časti: {text} alebo {href, label}. Odkazom sa stane
+// len http://, https:// a www. – nič iné (žiadne javascript: a pod.).
+function linkifyParts(text) {
+  const parts = [];
+  const re = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    const url = trimUrlEnd(m[0]);
+    if (!url) continue;
+    const href = /^www\./i.test(url) ? "https://" + url : url;
+    try {
+      const parsed = new URL(href);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
+    } catch { continue; }
+    if (m.index > last) parts.push({ text: text.slice(last, m.index) });
+    parts.push({ href, label: url });
+    last = m.index + url.length; // odrezaná interpunkcia zostane v ďalšom texte
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}
+// Obrázok ide ako data URL dovnútra šifrovaného JSON. Firestore dokument
+// má limit 1 MiB a pravidlá dovoľujú ciphertext do 900 000 znakov;
+// base64 šifrovanie obsah nafúkne asi o tretinu. Preto obrázok po
+// zmenšení držíme pod ~550 000 znakov data URL.
+const MAX_IMAGE_CHARS = 550000;
+function estimateCiphertextChars(payload) {
+  return Math.ceil(JSON.stringify(payload).length * 4 / 3) + 64;
+}
+// --- ciste-funkcie-end ---
+
+// Text poznámky sa vkladá výhradne cez textové uzly (nikdy innerHTML),
+// takže ani <script> v poznámke nemôže nič spustiť – len odkazy
+// z linkifyParts sa stanú skutočnými <a> prvkami.
+function appendLinkified(parent, text) {
+  for (const part of linkifyParts(text)) {
+    if (part.href) {
+      const a = document.createElement("a");
+      a.href = part.href;
+      a.textContent = part.label;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.onclick = (e) => e.stopPropagation(); // ťuknutie na odkaz neotvára editor
+      parent.append(a);
+    } else {
+      parent.append(document.createTextNode(part.text));
+    }
+  }
+}
+
+function validImage(v) {
+  return typeof v === "string" && v.length <= 1200000 &&
+    /^data:image\/(png|jpeg|webp|gif);base64,/.test(v);
+}
+
+function openImageViewer(src) {
+  els.imageViewerImg.src = src;
+  els.imageViewer.hidden = false;
+}
+function closeImageViewer() {
+  els.imageViewer.hidden = true;
+  els.imageViewerImg.removeAttribute("src");
+}
+els.imageViewer.onclick = closeImageViewer;
+$("imageViewerClose").onclick = closeImageViewer;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !els.imageViewer.hidden) closeImageViewer();
+});
+
+// ---------- Spracovanie obrázka pred uložením ----------
+// Obrázok z galérie/fotoaparátu býva niekoľko MB – do šifrovaného
+// dokumentu by sa nezmestil. Preto ho ešte v telefóne zmenšíme
+// (max ~1280 px, JPEG s klesajúcou kvalitou) a až výsledok sa šifruje.
+// Malé PNG (napr. screenshot) nechávame ako PNG, aby text zostal ostrý.
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+async function loadImageSource(file) {
+  if (window.createImageBitmap) {
+    try {
+      // from-image = rešpektuj EXIF orientáciu z fotoaparátu
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+    } catch { /* skúsi sa záložná cesta nižšie */ }
+    try {
+      const bmp = await createImageBitmap(file);
+      return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+    } catch { /* skúsi sa záložná cesta nižšie */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = url;
+    });
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight,
+             close: () => URL.revokeObjectURL(url) };
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw e;
+  }
+}
+
+function encodeScaled(source, w, h, maxDim, type, quality) {
+  const scale = Math.min(1, maxDim / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * scale));
+  const ch = Math.max(1, Math.round(h * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext("2d");
+  if (type === "image/jpeg") { // priehľadné miesta na tmavé pozadie apky
+    ctx.fillStyle = "#0b0f14";
+    ctx.fillRect(0, 0, cw, ch);
+  }
+  ctx.drawImage(source, 0, 0, cw, ch);
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+async function processImageFile(file) {
+  if (!file || !file.type || !file.type.startsWith("image/")) {
+    throw new Error("not-image");
+  }
+  // Malé PNG (screenshot) uložíme bez zmeny – text na ňom zostane ostrý.
+  if (file.type === "image/png" && file.size <= 400000) {
+    const dataUrl = await blobToDataUrl(file);
+    if (dataUrl.length <= MAX_IMAGE_CHARS) return dataUrl;
+  }
+  const { src, w, h, close } = await loadImageSource(file);
+  try {
+    const origMax = Math.max(w, h);
+    const dims = [Math.min(1280, origMax), 1024, 850, 700, 560, 440]
+      .filter((d, i, a) => d > 0 && a.indexOf(d) === i && (i === 0 || d < origMax));
+    if (file.type === "image/png") {
+      for (const dim of dims.slice(0, 3)) {
+        const blob = await encodeScaled(src, w, h, dim, "image/png");
+        if (blob) {
+          const dataUrl = await blobToDataUrl(blob);
+          if (dataUrl.length <= MAX_IMAGE_CHARS) return dataUrl;
+        }
+      }
+    }
+    for (const dim of dims) {
+      for (const q of [0.82, 0.72, 0.6, 0.5]) {
+        const blob = await encodeScaled(src, w, h, dim, "image/jpeg", q);
+        if (!blob) continue;
+        const dataUrl = await blobToDataUrl(blob);
+        if (dataUrl.length <= MAX_IMAGE_CHARS) return dataUrl;
+      }
+    }
+  } finally {
+    close();
+  }
+  throw new Error("too-big");
 }
 
 // ---------- Vykreslenie ----------
@@ -479,9 +700,18 @@ function render() {
       h.textContent = n.title;
       card.append(h);
     }
+    if (validImage(n.image)) {
+      const img = document.createElement("img");
+      img.className = "noteimg";
+      img.src = n.image;
+      img.alt = "Obrázok v poznámke";
+      img.loading = "lazy";
+      img.onclick = (e) => { e.stopPropagation(); openImageViewer(n.image); };
+      card.append(img);
+    }
     if (n.body) {
       const p = document.createElement("p");
-      p.textContent = n.body;
+      appendLinkified(p, n.body);
       card.append(p);
     }
     const meta = document.createElement("div");
@@ -587,34 +817,59 @@ function loadLocal() {
   catch { notes = []; }
 }
 function persistLocal() {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(notes));
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(notes));
+    return true;
+  } catch (e) {
+    console.warn("Lokálne uloženie zlyhalo (plná pamäť prehliadača?).", e);
+    return false;
+  }
 }
 
+// Vráti true, ak sa poznámka naozaj uložila. Pri false už používateľ
+// vidí vysvetlenie a editor zostáva otvorený, aby o nič neprišiel.
 async function saveNote(note) {
   note.updatedAt = Date.now();
   if (mode === "local") {
+    const prev = notes;
     const i = notes.findIndex((n) => n.id === note.id);
-    if (i >= 0) notes[i] = note; else notes.unshift(note);
-    persistLocal();
+    notes = i >= 0
+      ? notes.map((n) => (n.id === note.id ? note : n))
+      : [note, ...notes];
+    if (!persistLocal()) {
+      notes = prev; // vráť pôvodný stav, nič sa nestratilo ani neprepísalo
+      render();
+      toast("V skúšobnom režime sa to nezmestilo do pamäte telefónu. " +
+            "Prihlás sa cez Google – tam sa poznámka aj s obrázkom uloží " +
+            "šifrovane a synchronizuje.");
+      return false;
+    }
     render();
-    return;
+    return true;
   }
   if (mode === "cloud" && fb && user) {
-    if (!cryptoKey) { toast("Poznámky sú zamknuté – najprv ich odomkni heslom."); return; }
-    if (note.decryptFailed) return; // nečitateľnú poznámku nikdy neprepisuj
+    if (!cryptoKey) { toast("Poznámky sú zamknuté – najprv ich odomkni heslom."); return false; }
+    if (note.decryptFailed) return false; // nečitateľnú poznámku nikdy neprepisuj
     const { id, decryptFailed, ...payload } = note;
+    if (estimateCiphertextChars(payload) > 880000) {
+      toast("Poznámka je príliš veľká na uloženie. Skús menší obrázok.");
+      return false;
+    }
     try {
-      // Šifruje sa celý obsah poznámky. Do Firebase ide len ciphertext,
-      // IV, verzia a čas úpravy (na zoradenie) – nič čitateľné.
+      // Šifruje sa celý obsah poznámky vrátane obrázka. Do Firebase ide
+      // len ciphertext, IV, verzia a čas úpravy – nič čitateľné.
       const enc = await encryptNote(cryptoKey, payload, noteAad(user.uid, id));
       await fb.setDoc(fb.doc(fb.db, "users", user.uid, "notes", id), {
         ...enc, updatedAt: note.updatedAt
       });
+      return true;
     } catch (e) {
       console.error(e);
       toast("Nepodarilo sa uložiť – skontroluj internet a skús znova.");
+      return false;
     }
   }
+  return false;
 }
 
 async function deleteNote(id) {
@@ -660,10 +915,21 @@ function renderEditorPickers() {
   els.edDelete.hidden = !editingId;
 }
 
+function renderEditorImage() {
+  const has = validImage(edImage);
+  els.edImageWrap.hidden = !has;
+  els.edRemoveImage.hidden = !has;
+  if (has) els.edImagePreview.src = edImage;
+  else els.edImagePreview.removeAttribute("src");
+  els.edAddImage.textContent = has ? "🖼 Zmeniť obrázok" : "🖼 Pridať obrázok";
+}
+
 function openEditor(note) {
   editingId = note ? note.id : null;
   els.edTitle.value = note ? (note.title || "") : "";
   els.edBody.value = note ? (note.body || "") : "";
+  edImage = note && validImage(note.image) ? note.image : null;
+  renderEditorImage();
   edColor = note ? (note.color || COLORS[0].id) : COLORS[0].id;
   edCat = note ? (note.category || "Ostatné")
                : (filterCat !== "Všetky" ? filterCat : "Ostatné");
@@ -673,20 +939,55 @@ function openEditor(note) {
   els.overlay.hidden = false;
   if (!note) setTimeout(() => els.edBody.focus(), 60);
 }
-function closeEditor() { els.overlay.hidden = true; editingId = null; }
+function closeEditor() {
+  els.overlay.hidden = true;
+  editingId = null;
+  edImage = null;
+  renderEditorImage();
+}
+
+els.edAddImage.onclick = () => els.edImageInput.click();
+els.edRemoveImage.onclick = () => { edImage = null; renderEditorImage(); };
+els.edImagePreview.onclick = () => { if (validImage(edImage)) openImageViewer(edImage); };
+els.edImageInput.addEventListener("change", async () => {
+  const file = els.edImageInput.files && els.edImageInput.files[0];
+  els.edImageInput.value = ""; // aby šiel vybrať aj ten istý súbor znova
+  if (!file) return;
+  const btn = els.edAddImage;
+  btn.disabled = true;
+  btn.textContent = "Spracúvam obrázok…";
+  try {
+    edImage = await processImageFile(file);
+    renderEditorImage();
+    toast("Obrázok pridaný – uloží sa po ťuknutí na Uložiť.");
+  } catch (e) {
+    console.error(e);
+    toast(e && e.message === "too-big"
+      ? "Tento obrázok je aj po zmenšení príliš veľký. Skús prosím iný."
+      : "Obrázok sa nepodarilo pridať. Skús prosím iný.");
+  } finally {
+    btn.disabled = false;
+    renderEditorImage();
+  }
+});
 
 $("edSave").onclick = async () => {
   const title = els.edTitle.value.trim();
   const body = els.edBody.value.trim();
-  if (!title && !body) { toast("Poznámka je prázdna – niečo napíš 🙂"); return; }
+  if (!title && !body && !validImage(edImage)) {
+    toast("Poznámka je prázdna – niečo napíš alebo pridaj obrázok 🙂");
+    return;
+  }
   const existing = notes.find((n) => n.id === editingId);
-  await saveNote({
+  const saved = await saveNote({
     id: editingId || newId(),
     title, body, color: edColor, category: edCat,
     pinned: edPinned, archived: edArchived,
+    ...(validImage(edImage) ? { image: edImage } : {}),
     createdAt: existing ? existing.createdAt : Date.now(),
     updatedAt: Date.now()
   });
+  if (!saved) return; // chyba už je vysvetlená, editor zostáva otvorený
   closeEditor();
   toast("Uložené ✓");
 };
@@ -912,6 +1213,7 @@ async function lockApp() {
   cryptoKey = null;
   notes = [];
   closeEditor();
+  closeImageViewer();
   if (user) await forgetKey(user.uid).catch(() => {});
   $("unlockPw").value = "";
   $("unlockError").textContent = "";
@@ -1070,6 +1372,7 @@ async function doSignOut(askFirst) {
   cryptoMeta = null;
   notes = [];
   closeEditor();
+  closeImageViewer();
   await fb.signOut(fb.auth);
   toast("Odhlásený. Dovidenia 👋");
 }
