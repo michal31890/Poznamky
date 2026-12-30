@@ -2,13 +2,17 @@
 // DÔLEŽITÉ: Firebase API a prihlasovanie (googleapis.com, firebaseapp.com
 // a pod.) sa NIKDY neukladajú do cache – tie idú vždy priamo na sieť.
 // Do cache idú len vlastné súbory apky a statické Firebase SDK z gstatic.
-const CACHE = "poznamky-v2";
+const CACHE = "poznamky-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./crypto.js",
   "./firebase-config.js",
   "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png",
   "./icon.svg",
   "./icon-maskable.svg"
 ];
